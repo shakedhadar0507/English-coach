@@ -66,6 +66,8 @@ export const he = {
     grammarReference: "מדריך דקדוק", rules: "כללים", examples: "דוגמאות", commonMistakes: "טעויות נפוצות",
   },
   player: {
+    watchAgain: "צפה שוב בקטע", hideClip: "הסתר את הקטע", watchFirst: "צפה בקטע לפני השאלות",
+    showTranslation: "תרגום לעברית", hideTranslation: "הסתר תרגום", hearAnswer: "השמע את התשובה הנכונה",
     cantSpeak: "לא יכול לדבר עכשיו",
     idk: "לא יודע, הראה לי את התשובה",
     instr: {
@@ -125,7 +127,8 @@ export const he = {
     errors: "הטעויות שלי", errorsDesc: "תרגול על טעויות שחוזרות אצלך",
     library: "ספריית מילים", libraryDesc: "חיפוש, סינון ומילים שמורות",
   },
-  listening: { title: "האזנה", speed: "מהירות", glossary: "מילון קטן", questions: "שאלות", audioSource: "השמע נוצר על ידי מנוע הדיבור של המכשיר שלך.", noVoice: "לא נמצא קול באנגלית במכשיר. התמליל זמין לקריאה." },
+  listening: {
+    talksTitle: "הרצאות מפורסמות: עסקים ומנהיגות", talksDesc: "קטעים קצרים ואמיתיים של יזמים ומנהיגים, עם מילות מפתח ושאלות הבנה.", dialoguesTitle: "שיחות לתרגול", title: "האזנה", speed: "מהירות", glossary: "מילון קטן", questions: "שאלות", audioSource: "השמע נוצר על ידי מנוע הדיבור של המכשיר שלך.", noVoice: "לא נמצא קול באנגלית במכשיר. התמליל זמין לקריאה." },
   writing: {
     title: "כתיבה", tasks: "משימות", history: "היסטוריית כתיבה", placeholder: "כתוב כאן באנגלית…",
     feedback: "משוב", original: "המקור", corrected: "הגרסה המתוקנת", issues: "הערות", noIssues: "לא נמצאו טעויות. הטקסט נכון וטבעי.",

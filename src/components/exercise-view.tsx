@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronUp, HelpCircle, Mic, Square, Volume2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, HelpCircle, Languages, Mic, Square, Volume2, X } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { ListeningPlayer, type GlossaryEntry, type Segment } from "./listening-player";
 import { Badge, Button, En, Mixed, Notice, Spinner, cn } from "./ui";
 import { SpeakButton, TapText } from "./tap-text";
+import { VideoClipToggle } from "./video-clip";
 import { listen, speak, sttSupported, type Accent, type Recognizer } from "@/lib/client/speech";
 import { h as hashAnswer } from "@/lib/client/offline-grade";
 import { sfx } from "@/lib/client/sfx";
@@ -227,6 +228,7 @@ export function ExerciseView({ exercise, listening, accent, voiceRate, mode, att
         <div className="rounded-2xl bg-surface border border-border p-4">
           <div className="flex justify-end -mt-2 -me-2"><SpeakButton text={p.passage} accent={accent} rate={voiceRate} size={18} /></div>
           <En block className="leading-relaxed text-[17px]"><TapText text={p.passage} /></En>
+          {he && p.passage_he && <TranslateToggle he={p.passage_he} />}
         </div>
       )}
       {(type === "listening_mc" || type === "dictation") && listening && (
@@ -265,6 +267,7 @@ export function ExerciseView({ exercise, listening, accent, voiceRate, mode, att
         {(type === "correct_sentence" || type === "rewrite") && (
           <div className="flex items-start gap-2"><En block className="text-xl font-semibold flex-1"><TapText text={p.sentence} /></En><SpeakButton text={p.sentence} accent={accent} rate={voiceRate} /></div>
         )}
+        {type === "multiple_choice" && p.video && <div className="mb-3"><VideoClipToggle clip={p.video} /></div>}
         {type === "multiple_choice" && p.audio && (
           <div className="flex flex-col items-center gap-2 py-2">
             <button type="button" onClick={() => speak(p.audio, { accent, rate: voiceRate }).catch(() => {})} aria-label={t.player.listen}
@@ -277,7 +280,7 @@ export function ExerciseView({ exercise, listening, accent, voiceRate, mode, att
             {HEB.test(p.question)
               ? <p className="text-xl font-semibold leading-snug" dir="rtl">{p.question}</p>
               : <En block className="text-xl font-semibold leading-snug"><TapText text={p.question} /></En>}
-            {p.question_he && he && <p className="text-muted text-sm mt-1">{p.question_he}</p>}
+            {p.question_he && he && (type === "reading_mc" ? <TranslateToggle he={p.question_he} small /> : <p className="text-muted text-sm mt-1">{p.question_he}</p>)}
           </>
         )}
       </div>
@@ -434,7 +437,7 @@ export function ExerciseView({ exercise, listening, accent, voiceRate, mode, att
       {error && <Notice tone="danger">{error}</Notice>}
 
       {/* Feedback */}
-      {showFb && feedback && <div ref={fbRef}><FeedbackPanel fb={feedback} type={type} onSelfAssess={onSelfAssess ? selfAssess : undefined} busy={busy} /></div>}
+      {showFb && feedback && <div ref={fbRef}><FeedbackPanel fb={feedback} type={type} speakText={answerSpeech(type, p, feedback)} accent={accent} rate={voiceRate} onSelfAssess={onSelfAssess ? selfAssess : undefined} busy={busy} /></div>}
 
       {/* Actions */}
       {type !== "match_pairs" || feedback ? (
@@ -490,6 +493,21 @@ function WordCard({ p, accent, rate }: { p: Record<string, any>; accent: Accent;
   );
 }
 
+/** Hidden-by-default Hebrew translation, so the learner tries the English first. */
+function TranslateToggle({ he, small = false }: { he: string; small?: boolean }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-2" dir="rtl">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} data-translate
+        className="inline-flex items-center gap-1 rounded-full bg-primary-bg px-3 py-1 text-sm font-semibold text-primary active:scale-95 transition-transform">
+        <Languages size={15} aria-hidden /> {open ? t.player.hideTranslation : t.player.showTranslation}
+      </button>
+      {open && <p lang="he" className={cn("mt-2 leading-relaxed animate-pop", small ? "text-sm text-muted" : "text-base")}><Mixed text={he} /></p>}
+    </div>
+  );
+}
+
 function GrammarChip({ g }: { g: GrammarInfo }) {
   const { t, locale } = useI18n();
   const he = locale === "he";
@@ -514,7 +532,20 @@ function GrammarChip({ g }: { g: GrammarInfo }) {
   );
 }
 
-function FeedbackPanel({ fb, type, onSelfAssess, busy }: { fb: Feedback; type: string; onSelfAssess?: (c: boolean) => void; busy: boolean }) {
+/** The full English sentence with the correct answer in place, for the "hear it" button. null when there is nothing English to say. */
+function answerSpeech(type: string, p: Record<string, any>, fb: Feedback): string | null {
+  const ans = fb.correctAnswer?.trim();
+  if (!ans || HEB.test(ans) || ["match_pairs", "word_card", "translate_en_he", "identify_error", "repeat_aloud"].includes(type)) return null;
+  if (type === "fill_blank" && typeof p.text === "string") {
+    const vals = ans.split(" | ");
+    let i = 0;
+    return p.text.replace(/___/g, () => vals[i++] ?? "");
+  }
+  if (CHOICE.has(type) && typeof p.question === "string" && p.question.includes("___") && !ans.includes(",")) return p.question.replace("___", ans);
+  return ans;
+}
+
+function FeedbackPanel({ fb, type, speakText, accent, rate, onSelfAssess, busy }: { fb: Feedback; type: string; speakText: string | null; accent: Accent; rate: number; onSelfAssess?: (c: boolean) => void; busy: boolean }) {
   const { t, locale } = useI18n();
   const tone = fb.verdict === "correct" ? "success" : fb.verdict === "almost" ? "warning" : fb.verdict === "needs_review" ? "primary" : "danger";
   const title = fb.verdict === "correct" ? t.player.correct : fb.verdict === "almost" ? (type === "repeat_aloud" ? t.player.keepGoing : t.player.almost) : fb.verdict === "needs_review" ? t.player.needsReview : t.player.incorrect;
@@ -529,7 +560,16 @@ function FeedbackPanel({ fb, type, onSelfAssess, busy }: { fb: Feedback; type: s
       {fb.note === "alternative" && fb.matched && <p className="text-sm">{t.player.acceptedAlso}: <En>{fb.matched}</En></p>}
       {fb.missingWords?.length && type !== "speaking_prompt" ? <p className="text-sm">{type === "repeat_aloud" ? t.player.notHeard : t.player.missingWords}: <En>{fb.missingWords.join(", ")}</En></p> : null}
       {!fb.isCorrect && fb.correctAnswer && fb.verdict !== "needs_review" && (
-        <div><p className="text-sm text-muted">{t.player.correctAnswer}</p><En block className="font-semibold text-lg">{fb.correctAnswer}</En></div>
+        <div><p className="text-sm text-muted">{t.player.correctAnswer}</p>
+          <div className="flex items-start gap-1"><En block className="font-semibold text-lg flex-1">{speakText ?? fb.correctAnswer}</En>
+            {speakText && <SpeakButton text={speakText} accent={accent} rate={rate} className="bg-card shadow-sm" />}</div>
+        </div>
+      )}
+      {fb.isCorrect && speakText && fb.verdict !== "needs_review" && (
+        <button type="button" onClick={() => speak(speakText, { accent, rate }).catch(() => {})} data-hear-answer
+          className="self-start inline-flex items-center gap-2 rounded-full bg-card px-3 py-1.5 text-sm font-semibold text-primary shadow-sm active:scale-95 transition-transform">
+          <Volume2 size={18} aria-hidden /> {t.player.hearAnswer}
+        </button>
       )}
       {fb.checks && (
         <div className="flex flex-col gap-1.5">

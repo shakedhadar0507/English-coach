@@ -1,3 +1,4 @@
+import { READING_HE } from "./reading-he";
 /**
  * Compact authoring helpers. They only build plain objects; validation is done
  * by content/schema.ts + content/validate.ts. Option ids are a..f in authoring
@@ -43,7 +44,8 @@ export function reading(passage: string, question: string, options: string[], co
   return {
     type: "reading_mc",
     ...meta(e, "reading"),
-    prompt: { passage, question, options: options.map((text, i) => ({ id: ids[i], text })) },
+    prompt: { passage, question, options: options.map((text, i) => ({ id: ids[i], text })),
+      ...(READING_HE[passage] ? { passage_he: READING_HE[passage] } : {}), ...(READING_HE[question] ? { question_he: READING_HE[question] } : {}) },
     answer: { correct: [ids[correct]] },
   } as Exercise;
 }
