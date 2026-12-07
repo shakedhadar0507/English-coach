@@ -139,7 +139,7 @@ export async function seedContent(connectionString: string, label?: string, log 
                   explanation_en=excluded.explanation_en, explanation_he=excluded.explanation_he, grammar_topic_id=excluded.grammar_topic_id, vocabulary_id=excluded.vocabulary_id,
                   listening_material_id=excluded.listening_material_id, sort=excluded.sort, status='approved', content_version_id=excluded.content_version_id
                 returning id`,
-                [`${l.slug}-${ei + 1}`, lesson.id, ex.type, ex.skill, u.level, JSON.stringify(publicPrompt(ex)), ex.explanation_en, ex.explanation_he, refs.grammar, refs.vocab, refs.listening, ei, vid]);
+                [`${l.slug}-${ex.id ?? ei + 1}`, lesson.id, ex.type, ex.skill, u.level, JSON.stringify(publicPrompt(ex)), ex.explanation_en, ex.explanation_he, refs.grammar, refs.vocab, refs.listening, ei, vid]);
               await q("insert into public.exercise_keys (exercise_id, answer) values ($1,$2) on conflict (exercise_id) do update set answer = excluded.answer",
                 [exRow.id, JSON.stringify(ex.answer)]);
             }

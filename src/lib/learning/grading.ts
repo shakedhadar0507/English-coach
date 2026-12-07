@@ -10,7 +10,8 @@ export type ChoiceAnswer = { correct: string[] };
 export type BlankAnswer = { blanks: string[][] };
 export type TextAnswer = { accepted: string[]; required_words?: string[] };
 
-export type ExerciseKey = ChoiceAnswer | BlankAnswer | TextAnswer;
+export type PairsAnswer = { pairs: [string, string][] };
+export type ExerciseKey = ChoiceAnswer | BlankAnswer | TextAnswer | PairsAnswer | Record<string, never>;
 
 export type GradeVerdict = "correct" | "almost" | "incorrect" | "needs_review";
 
@@ -32,11 +33,13 @@ export type Response =
   | { kind: "choice"; selected: string[] }
   | { kind: "blanks"; values: string[] }
   | { kind: "text"; value: string }
-  | { kind: "tokens"; order: string[] };
+  | { kind: "tokens"; order: string[] }
+  | { kind: "pairs"; pairs: [string, string][]; mistakes?: number }
+  | { kind: "ack" };
 
 const CHOICE_TYPES = new Set(["multiple_choice", "listening_mc", "reading_mc", "identify_error"]);
 const TEXT_TYPES = new Set([
-  "correct_sentence", "rewrite", "translate_he_en", "translate_en_he", "write_sentence", "dictation",
+  "correct_sentence", "rewrite", "translate_he_en", "write_sentence", "dictation",
 ]);
 
 export function gradeExercise(type: string, key: ExerciseKey, response: Response, opts: { allowTypos?: boolean } = {}): GradeResult {
@@ -44,6 +47,10 @@ export function gradeExercise(type: string, key: ExerciseKey, response: Response
   if (type === "fill_blank") return gradeBlanks(key as BlankAnswer, response);
   if (type === "reorder") return gradeReorder(key as TextAnswer, response);
   if (TEXT_TYPES.has(type)) return gradeText(key as TextAnswer, response, opts.allowTypos ?? false);
+  if (type === "translate_en_he") return gradeOpenTranslation(key as TextAnswer, response);
+  if (type === "match_pairs") return gradePairs(key as PairsAnswer, response);
+  if (type === "repeat_aloud") return gradeReadAloud(key as TextAnswer, response);
+  if (type === "word_card") return { verdict: "correct", isCorrect: true, score: 1, correctAnswer: "" };
   throw new Error(`Exercise type ${type} is not deterministically gradable`);
 }
 
@@ -112,4 +119,46 @@ export function gradeText(key: TextAnswer, response: Response, allowTypos: boole
     }
   }
   return { verdict: "incorrect", isCorrect: false, score: 0, correctAnswer: canonical };
+}
+
+/** Matching pairs: the UI only lets correct pairs lock in, so the score reflects wrong taps along the way. */
+export function gradePairs(key: PairsAnswer, response: Response): GradeResult {
+  if (response.kind !== "pairs") throw new Error("Expected pairs response");
+  const want = new Set(key.pairs.map(([l, r]) => `${l}=${r}`));
+  const got = new Set(response.pairs.map(([l, r]) => `${l}=${r}`));
+  const allRight = want.size === got.size && [...want].every((p) => got.has(p));
+  const mistakes = response.mistakes ?? 0;
+  const isCorrect = allRight && mistakes <= 1;
+  return { verdict: isCorrect ? "correct" : "incorrect", isCorrect, score: allRight ? Math.max(0.3, 1 - 0.15 * mistakes) : 0, correctAnswer: "" };
+}
+
+/**
+ * Translation into Hebrew has many valid phrasings. An exact (normalized) match or a
+ * one-letter typo is accepted automatically; anything else goes to an honest self-check
+ * against the model answers instead of being marked wrong.
+ */
+export function gradeOpenTranslation(key: TextAnswer, response: Response): GradeResult {
+  if (response.kind !== "text") throw new Error("Expected text response");
+  const r = gradeText(key, response, true);
+  if (r.isCorrect || !normalizeAnswer(response.value)) return r;
+  return { verdict: "needs_review", isCorrect: false, score: 0.5, correctAnswer: key.accepted[0] ?? "" };
+}
+
+/** Read aloud: compares the speech-recognition transcript with the target, word by word. */
+export function gradeReadAloud(key: TextAnswer, response: Response): GradeResult {
+  if (response.kind !== "text") throw new Error("Expected text response");
+  const target = key.accepted[0] ?? "";
+  const heard = normalizeAnswer(response.value);
+  if (!heard) return { verdict: "needs_review", isCorrect: false, score: 0.5, correctAnswer: target };
+  const want = normalizeAnswer(target).split(" ").filter(Boolean);
+  const pool = heard.split(" ");
+  const missing: string[] = [];
+  for (const w of want) {
+    const i = pool.findIndex((p) => p === w || (w.length >= 5 && levenshtein(p, w) <= 1));
+    if (i >= 0) pool.splice(i, 1); else missing.push(w);
+  }
+  const ratio = want.length ? (want.length - missing.length) / want.length : 0;
+  if (ratio >= 0.85) return { verdict: "correct", isCorrect: true, score: ratio, correctAnswer: target, missingWords: missing.length ? missing : undefined };
+  if (ratio >= 0.6) return { verdict: "almost", isCorrect: true, score: ratio, correctAnswer: target, missingWords: missing };
+  return { verdict: "incorrect", isCorrect: false, score: ratio, correctAnswer: target, missingWords: missing };
 }

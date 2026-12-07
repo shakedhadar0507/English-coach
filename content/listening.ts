@@ -82,9 +82,9 @@ export const listening: ListeningMaterial[] = [
     slug: "b1-job-interview", level: "B1", format: "workplace", title_en: "A job interview", title_he: "ראיון עבודה",
     segments: [
       { speaker: "Interviewer", text: "Tell me a little about yourself." },
-      { speaker: "Candidate", text: "Sure. I'm a business student, and for the past two years I've been running a networking community for students and founders." },
+      { speaker: "Candidate", text: "Sure. I studied marketing, and for the past two years I've been working as a project coordinator at a small travel company." },
       { speaker: "Interviewer", text: "What has been your biggest challenge?" },
-      { speaker: "Candidate", text: "Growing the community without a budget. We focused on word of mouth, and we went from twenty to three hundred members." },
+      { speaker: "Candidate", text: "Growing our customer list without a budget. We focused on word of mouth, and we went from twenty to three hundred regular customers." },
       { speaker: "Interviewer", text: "Impressive. Why are you interested in this role?" },
       { speaker: "Candidate", text: "Because I want to learn how to build products at scale, and your team does exactly that." },
     ],

@@ -180,7 +180,7 @@ export const grammarTopics: GrammarTopic[] = [
     slug: "present-perfect", level: "B1",
     title_en: "Present Perfect", title_he: "הווה מושלם",
     summary_en: "have/has + past participle connects the past to the present: experiences, unfinished time periods, and recent results.",
-    summary_he: "have או has ואחריהם צורת הבינוני הפעול (V3). מחבר בין עבר להווה: ניסיון חיים, פעולה שהתחילה בעבר ונמשכת, ותוצאה שרלוונטית עכשיו. בעברית אין זמן כזה, ולכן זה אחד האתגרים הגדולים.",
+    summary_he: "have או has ואחריהם הצורה השלישית של הפועל, למשל: have seen. מחבר בין עבר להווה: ניסיון חיים, פעולה שהתחילה בעבר ונמשכת, ותוצאה שרלוונטית עכשיו. בעברית אין זמן כזה, ולכן זה אחד האתגרים הגדולים.",
     rules: [
       { en: "Life experience, time not stated: 'I have been to New York'.", he: "ניסיון חיים, בלי לציין מתי." },
       { en: "Started in the past and still true, with for/since: 'I have lived here for five years'.", he: "מצב שהתחיל בעבר ועדיין נמשך, עם for (משך) או since (נקודת התחלה)." },
@@ -200,9 +200,9 @@ export const grammarTopics: GrammarTopic[] = [
     slug: "past-perfect", level: "B1",
     title_en: "Past Perfect", title_he: "עבר מושלם",
     summary_en: "had + past participle shows that one past action happened before another past action.",
-    summary_he: "had ואחריו V3. מראה שפעולה אחת בעבר קרתה לפני פעולה אחרת בעבר.",
+    summary_he: "had ואחריו הצורה השלישית של הפועל. מראה שפעולה אחת בעבר קרתה לפני פעולה אחרת בעבר.",
     rules: [
-      { en: "Form: had + past participle, for all subjects.", he: "המבנה: had ואחריו צורת V3, זהה לכל הגופים." },
+      { en: "Form: had + past participle, for all subjects.", he: "המבנה: had ואחריו הצורה השלישית של הפועל, זהה לכל הגופים." },
       { en: "Use it for the earlier of two past events when the order matters.", he: "משתמשים בו לפעולה המוקדמת מבין שתיים, כשהסדר חשוב להבנה." },
     ],
     examples: [
@@ -215,7 +215,7 @@ export const grammarTopics: GrammarTopic[] = [
   },
   {
     slug: "modal-verbs", level: "B1",
-    title_en: "Modal verbs", title_he: "פעלים מודאליים",
+    title_en: "Modal verbs", title_he: "פעלי עזר: צריך, יכול, חייב",
     summary_en: "can, could, must, have to, should, might, may express ability, obligation, advice and possibility. They are followed by the base verb.",
     summary_he: "can, could, must, should, might ועוד, מביעים יכולת, חובה, עצה ואפשרות. אחריהם בא תמיד פועל בצורת הבסיס, בלי to.",
     rules: [
@@ -255,11 +255,11 @@ export const grammarTopics: GrammarTopic[] = [
   },
   {
     slug: "passive-voice", level: "B2",
-    title_en: "Passive voice", title_he: "סביל",
+    title_en: "Passive voice", title_he: "סביל: כשלא חשוב מי עשה את הפעולה",
     summary_en: "be + past participle focuses on the action or its receiver rather than who did it. Common in business, news and academic English.",
-    summary_he: "be ואחריו V3. מתמקד בפעולה או במי שהפעולה נעשתה עליו, ולא במי שעשה אותה. נפוץ מאוד באנגלית עסקית, בחדשות ובכתיבה אקדמית.",
+    summary_he: "בסביל אומרים מה נעשה, בלי להדגיש מי עשה את זה. למשל: החוזה נחתם, האפליקציה הושקה. נפוץ מאוד בעבודה, בחדשות ובכתיבה אקדמית.",
     rules: [
-      { en: "Form: be (in any tense) + past participle: is made, was built, has been approved, will be sent.", he: "המבנה: be בזמן המתאים, ואחריו V3." },
+      { en: "Form: be (in any tense) + past participle: is made, was built, has been approved, will be sent.", he: "המבנה: הפועל להיות בזמן המתאים, ואחריו הצורה השלישית של הפועל. לדוגמה: was built" },
       { en: "Use 'by' only when the agent is important: 'The app was designed by our team'.", he: "מוסיפים by ואת מבצע הפעולה רק כשזה חשוב." },
     ],
     examples: [
@@ -268,12 +268,12 @@ export const grammarTopics: GrammarTopic[] = [
       { en: "Mistakes have been made.", he: "נעשו טעויות." },
     ],
     mistakes: [
-      { wrong: "The report was write by Dana.", right: "The report was written by Dana.", he: "בסביל צריך צורת V3, לא צורת הבסיס." },
+      { wrong: "The report was write by Dana.", right: "The report was written by Dana.", he: "בסביל צריך את הצורה השלישית של הפועל, לא את צורת הבסיס." },
     ],
   },
   {
     slug: "reported-speech", level: "B2",
-    title_en: "Reported speech", title_he: "דיבור עקיף",
+    title_en: "Reported speech", title_he: "דיבור עקיף: לספר מה מישהו אמר",
     summary_en: "When reporting what someone said, tenses usually shift back one step after a past reporting verb, and pronouns and time words change.",
     summary_he: "כשמדווחים מה מישהו אמר, אחרי פועל דיווח בעבר הזמן בדרך כלל זז צעד אחד אחורה, וגם הכינויים ומילות הזמן משתנים.",
     rules: [
@@ -292,7 +292,7 @@ export const grammarTopics: GrammarTopic[] = [
   },
   {
     slug: "relative-clauses", level: "B2",
-    title_en: "Relative clauses", title_he: "משפטי זיקה",
+    title_en: "Relative clauses", title_he: "משפטי זיקה: לחבר שני משפטים לאחד",
     summary_en: "who (people), which (things), that (people or things), whose (possession), where (places) add information about a noun.",
     summary_he: "who לאנשים, which לדברים, that לשניהם, whose לשייכות, where למקומות. מוסיפים מידע על שם עצם, כמו 'ש' בעברית.",
     rules: [
@@ -310,7 +310,7 @@ export const grammarTopics: GrammarTopic[] = [
   },
   {
     slug: "advanced-structures", level: "C1",
-    title_en: "Advanced structures: inversion, cleft sentences, mixed conditionals", title_he: "מבנים מתקדמים",
+    title_en: "Advanced structures: inversion, cleft sentences, mixed conditionals", title_he: "מבנים מתקדמים: היפוך והדגשה",
     summary_en: "Inversion after negative adverbials, cleft sentences for emphasis, and mixed conditionals for crossing time frames.",
     summary_he: "היפוך סדר אחרי ביטויי שלילה, משפטי הדגשה, ותנאים מעורבים שמחברים בין זמנים שונים.",
     rules: [

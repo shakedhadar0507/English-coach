@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { Button, Card, Notice, ProgressBar } from "@/components/ui";
 import { LevelPicker, PlacementResultView, PlacementRunner } from "@/components/placement-runner";
@@ -62,15 +62,27 @@ export function OnboardingWizard({ initial }: { initial: Initial }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <ProgressBar value={progress} label={t.onboarding.welcomeTitle} />
+      {step !== "welcome" && <ProgressBar value={progress} label={t.onboarding.welcomeTitle} />}
       {error && <Notice tone="danger">{t.common.error}</Notice>}
 
       {step === "welcome" && (
-        <Card className="flex flex-col gap-4">
-          <h1 className="text-2xl font-bold">{t.onboarding.welcomeTitle}</h1>
-          <p className="text-muted leading-relaxed">{t.onboarding.welcomeBody}</p>
-          <Button onClick={() => setStep("language")} block>{t.common.start}</Button>
-        </Card>
+        <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-6 pt-4 text-center animate-pop">
+          <div className="grid h-24 w-24 place-items-center rounded-3xl bg-primary text-on-primary shadow-[0_6px_0_var(--c-primary-strong)]">
+            <Sparkles size={44} aria-hidden />
+          </div>
+          <div className="flex flex-col gap-3">
+            <h1 className="text-3xl font-extrabold">{t.onboarding.welcomeTitle}</h1>
+            <p className="text-lg text-muted leading-relaxed max-w-sm mx-auto">{t.onboarding.welcomeBody}</p>
+          </div>
+          <ul className="flex flex-col gap-2 text-start w-full max-w-sm">
+            {t.onboarding.welcomePoints.map((pt) => (
+              <li key={pt} className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+                <Check size={20} className="text-success shrink-0" aria-hidden /><span>{pt}</span>
+              </li>
+            ))}
+          </ul>
+          <Button onClick={() => setStep("language")} block className="max-w-sm text-lg">{t.onboarding.welcomeCta}</Button>
+        </div>
       )}
 
       {step === "language" && (
@@ -115,8 +127,9 @@ export function OnboardingWizard({ initial }: { initial: Initial }) {
             {ACCENTS.map((a) => <Button key={a} variant={accent === a ? "primary" : "secondary"} aria-pressed={accent === a} className="px-2" onClick={() => setAccent(a)}>{t.accents[a]}</Button>)}
           </div>
           <h2 className="font-bold mt-2">{t.onboarding.minutesTitle}</h2>
+          <p className="text-sm text-muted -mt-2">{t.onboarding.minutesHint}</p>
           <div className="grid grid-cols-5 gap-2">
-            {MINUTES.map((m) => <Button key={m} variant={minutes === m ? "primary" : "secondary"} aria-pressed={minutes === m} className="px-0 tabular-nums" onClick={() => setMinutes(m)}>{m}</Button>)}
+            {MINUTES.map((m) => <Button key={m} variant={minutes === m ? "primary" : "secondary"} aria-pressed={minutes === m} className="px-0 flex-col gap-0 leading-tight" onClick={() => setMinutes(m)}><span className="tabular-nums text-lg">{m}</span><span className="text-xs font-semibold">{t.common.min}</span></Button>)}
           </div>
           <div className="flex gap-2">{back("goals")}<Button className="flex-1" disabled={busy} onClick={savePrefs}>{t.common.continue}</Button></div>
         </Card>
@@ -132,6 +145,7 @@ export function OnboardingWizard({ initial }: { initial: Initial }) {
         </Card>
       )}
 
+      {step === "test" && <Notice>{t.onboarding.testHint}</Notice>}
       {step === "test" && <PlacementRunner accent={accent} voiceRate={initial.voiceRate} onDone={(r) => { setResult(r); setLevel(r.overall.level); setStep("result"); }} />}
 
       {step === "result" && result && (
@@ -147,6 +161,7 @@ export function OnboardingWizard({ initial }: { initial: Initial }) {
       {step === "manual" && (
         <Card className="flex flex-col gap-4">
           <h1 className="text-xl font-bold">{t.onboarding.manualLevelTitle}</h1>
+          <p className="text-sm text-muted">{t.onboarding.manualLevelHint}</p>
           <LevelPicker value={level} onChange={setLevel} />
           <div className="flex gap-2">{back("placement")}<Button className="flex-1" disabled={busy || !level} onClick={() => finish(level!)}>{t.onboarding.finish}</Button></div>
         </Card>

@@ -1,16 +1,59 @@
 import "server-only";
-import webpush from "web-push";
+import * as webpushNs from "web-push";
 import { withOwner, withUser } from "./db";
 
-export function pushConfigured() {
-  return !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT);
+// web-push is CommonJS; depending on the bundler the API is on the namespace or on .default.
+const webpush = ((webpushNs as unknown as { default?: typeof webpushNs }).default ?? webpushNs) as typeof webpushNs;
+
+interface Vapid { publicKey: string; privateKey: string; subject: string }
+let cached: Vapid | null = null;
+
+function appUrl() {
+  const u = process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
+  return u.startsWith("https://") ? u : "https://english-coach.app";
 }
-export const vapidPublicKey = () => process.env.VAPID_PUBLIC_KEY ?? null;
+
+/**
+ * VAPID keys come from the environment when set; otherwise they are generated
+ * once and kept in private.app_settings (owner-only), so push works with no
+ * manual setup. The subject is the app's public URL (no personal data).
+ */
+export async function getVapid(): Promise<Vapid | null> {
+  if (cached) return cached;
+  if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+    cached = { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY, subject: process.env.VAPID_SUBJECT || appUrl() };
+    return cached;
+  }
+  try {
+    cached = await withOwner(async (db) => {
+      const read = async () => {
+        const { rows } = await db.query("select key, value from private.app_settings where key in ('vapid_public', 'vapid_private')");
+        const m = new Map(rows.map((r) => [r.key as string, r.value as string]));
+        return m.get("vapid_public") && m.get("vapid_private") ? { publicKey: m.get("vapid_public")!, privateKey: m.get("vapid_private")! } : null;
+      };
+      let k = await read();
+      if (!k) {
+        const g = webpush.generateVAPIDKeys();
+        await db.query("insert into private.app_settings (key, value) values ('vapid_public', $1), ('vapid_private', $2) on conflict (key) do nothing", [g.publicKey, g.privateKey]);
+        k = await read();
+      }
+      return k ? { ...k, subject: appUrl() } : null;
+    });
+  } catch (e) { console.error("[push] VAPID setup failed:", (e as Error).message); cached = null; }
+  return cached;
+}
+
+export async function pushConfigured() { return !!(await getVapid()); }
+export async function vapidPublicKey() { return (await getVapid())?.publicKey ?? null; }
 
 let ready = false;
-function init() {
-  if (!ready && pushConfigured()) { webpush.setVapidDetails(process.env.VAPID_SUBJECT!, process.env.VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!); ready = true; }
-  return ready;
+async function init() {
+  if (ready) return true;
+  const v = await getVapid();
+  if (!v) return false;
+  webpush.setVapidDetails(v.subject, v.publicKey, v.privateKey);
+  ready = true;
+  return true;
 }
 
 export async function saveSubscription(userId: string, s: { endpoint: string; keys: { p256dh: string; auth: string } }, ua: string | null) {
@@ -26,7 +69,7 @@ export async function removeSubscription(userId: string, endpoint: string) {
 
 /** Sends to every device of a user; drops subscriptions the push service reports as gone. Runs as owner (used by cron). */
 export async function sendToUser(userId: string, payload: { title: string; body: string; url?: string }) {
-  if (!init()) return { sent: 0, configured: false };
+  if (!(await init())) return { sent: 0, configured: false };
   const subs = await withOwner(async (db) => (await db.query("select id, endpoint, p256dh, auth from push_subscriptions where user_id = $1", [userId])).rows);
   let sent = 0;
   for (const s of subs) {
@@ -42,18 +85,17 @@ export async function sendToUser(userId: string, payload: { title: string; body:
 }
 
 const REMINDER = {
-  he: { title: "זמן לאנגלית", body: "התוכנית היומית שלך מחכה. כמה דקות עכשיו שומרות על הרצף." },
-  en: { title: "Time for English", body: "Your daily plan is waiting. A few minutes now keeps your streak going." },
+  he: { title: "עוד לא תרגלת היום", body: "חמש דקות של אנגלית לפני השינה שומרות על הרצף שלך. השיעור היומי מחכה." },
+  en: { title: "You haven't practiced today", body: "Five minutes of English before bed keeps your streak alive. Today's lesson is waiting." },
 };
 
 /** Daily reminder: once per local day, after the chosen time, only if the learner hasn't been active today. */
 export async function runReminders(now = new Date()) {
-  if (!init()) return { configured: false, checked: 0, sent: 0 };
+  if (!(await init())) return { configured: false, checked: 0, sent: 0 };
   const due = await withOwner(async (db) => (await db.query(
     `select p.user_id, p.locale, (now() at time zone p.timezone)::date::text as local_day
      from user_preferences p
      where p.reminder_enabled
-       and (now() at time zone p.timezone)::time >= p.reminder_time
        and exists (select 1 from push_subscriptions s where s.user_id = p.user_id)
        and not exists (select 1 from exercise_attempts a where a.user_id = p.user_id and (a.created_at at time zone p.timezone)::date = (now() at time zone p.timezone)::date)
        and not exists (select 1 from vocabulary_reviews r where r.user_id = p.user_id and (r.reviewed_at at time zone p.timezone)::date = (now() at time zone p.timezone)::date)`)).rows);

@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import Link from "next/link";
+import { LinkPending } from "./link-pending";
 
 export function cn(...args: Parameters<typeof clsx>) {
   return clsx(...args);
@@ -8,20 +9,20 @@ export function cn(...args: Parameters<typeof clsx>) {
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "success";
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-strong shadow-sm",
-  secondary: "bg-card text-text border border-border hover:border-primary",
-  ghost: "text-primary hover:bg-primary-bg",
-  danger: "bg-danger text-white hover:opacity-90",
-  success: "bg-success text-white hover:opacity-90",
+  primary: "bg-primary text-on-primary hover:bg-primary-strong shadow-[0_4px_0_var(--c-primary-strong)] active:shadow-none active:translate-y-[4px] disabled:shadow-none",
+  secondary: "bg-card text-text border-2 border-b-4 border-border hover:border-primary hover:bg-surface active:border-b-2 active:translate-y-[2px]",
+  ghost: "text-primary hover:bg-primary-bg active:bg-primary-bg active:scale-95",
+  danger: "bg-danger text-white hover:opacity-90 shadow-[0_4px_0_rgba(0,0,0,0.25)] active:shadow-none active:translate-y-[4px]",
+  success: "bg-success-brand text-white hover:opacity-90 shadow-[0_4px_0_var(--c-success)] active:shadow-none active:translate-y-[4px]",
 };
-const base = "inline-flex items-center justify-center gap-2 rounded-2xl font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-12 px-5 text-base select-none";
+const base = "inline-flex items-center justify-center gap-2 rounded-2xl font-bold transition-all duration-75 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0 min-h-12 px-5 text-base select-none touch-manipulation cursor-pointer";
 
 export function Button({ variant = "primary", className, block, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; block?: boolean }) {
   return <button className={cn(base, variants[variant], block && "w-full", className)} {...props} />;
 }
 
 export function ButtonLink({ href, variant = "primary", className, block, children, prefetch }: { href: string; variant?: Variant; className?: string; block?: boolean; children: ReactNode; prefetch?: boolean }) {
-  return <Link href={href} prefetch={prefetch} className={cn(base, variants[variant], block && "w-full", className)}>{children}</Link>;
+  return <Link href={href} prefetch={prefetch} className={cn(base, variants[variant], block && "w-full", className)}><LinkPending>{children}</LinkPending></Link>;
 }
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -76,6 +77,19 @@ export function Notice({ tone = "primary", children, className }: { tone?: "prim
 export function En({ children, block, className }: { children: ReactNode; block?: boolean; className?: string }) {
   if (block) return <div dir="ltr" lang="en" className={cn("en-block", className)}>{children}</div>;
   return <bdi dir="ltr" lang="en" className={className}>{children}</bdi>;
+}
+
+const LATIN_RUN = /([A-Za-z][A-Za-z0-9'’,.:;!?"()/+\- ]*[A-Za-z0-9.!?'"’)])/;
+
+/**
+ * Hebrew text that contains English words or sentences. Each English run is
+ * isolated so punctuation and word order render correctly in RTL.
+ */
+export function Mixed({ text }: { text: string | null | undefined }) {
+  if (!text) return null;
+  const parts = text.split(LATIN_RUN);
+  if (parts.length === 1) return <>{text}</>;
+  return <>{parts.map((p, i) => (i % 2 === 1 ? <bdi key={i} dir="ltr" lang="en">{p}</bdi> : <span key={i}>{p}</span>))}</>;
 }
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {

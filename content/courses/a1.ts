@@ -21,7 +21,7 @@ export const courseA1: Course = {
         lessons: [
           {
             slug: "a1-introductions-grammar", kind: "grammar", minutes: 5,
-            title_en: "Complete sentences with 'to be'", title_he: "משפטים מלאים עם to be",
+            title_en: "Complete sentences with 'to be'", title_he: "משפטים מלאים עם הפועל להיות",
             intro_he: "בעברית אומרים 'אני סטודנט'. באנגלית חייבים פועל: I am a student.",
             intro_en: "English sentences need a verb. Use am / is / are.",
             exercises: [
@@ -50,7 +50,7 @@ export const courseA1: Course = {
             slug: "a1-introductions-speaking", kind: "speaking", minutes: 4,
             title_en: "Say it out loud", title_he: "לומר בקול",
             exercises: [
-              speak("Introduce yourself in 3–4 sentences: name, where you live, what you do, and one hobby.", "הצג את עצמך ב־3 עד 4 משפטים: שם, איפה אתה גר, מה אתה עושה ותחביב אחד.", ["live", "work", "like"], "Hi, I'm Noa. I live in Tel Aviv. I'm a business student, and I also manage a running community. I like running in the morning.", { he: "שים לב שבכל משפט יש נושא ופועל.", en: "Make sure every sentence has a subject and a verb." }),
+              speak("Introduce yourself in 3–4 sentences: name, where you live, what you do, and one hobby.", "הצג את עצמך ב־3 עד 4 משפטים: שם, איפה אתה גר, מה אתה עושה ותחביב אחד.", ["live", "work", "like"], "Hi, I'm Noa. I live in Tel Aviv. I work as a nurse at a hospital. I like cooking and walking on the beach.", { he: "שים לב שבכל משפט יש נושא ופועל.", en: "Make sure every sentence has a subject and a verb." }),
               write("Write one sentence about a family member using 'is'.", "כתוב משפט אחד על בן משפחה, עם המילה is.", ["is"], "My sister is a nurse in Haifa.", { grammar: "sentence-structure", he: "משפט עם נושא, is, ותיאור.", en: "Subject + is + description." }),
             ],
           },
@@ -108,7 +108,7 @@ export const courseA1: Course = {
             title_en: "Write about your day", title_he: "כתוב על היום שלך",
             exercises: [
               write("Write a sentence about your morning using 'usually'.", "כתוב משפט על הבוקר שלך עם usually.", ["usually"], "I usually run before breakfast.", { vocab: "usually", he: "usually בא לפני הפועל.", en: "'Usually' goes before the verb." }),
-              essay("Describe a typical weekday in 50–80 words. Use at least three adverbs of frequency.", "תאר יום חול רגיל ב־50 עד 80 מילים. השתמש לפחות בשלוש מילים של תדירות.", 40, 120, "I usually wake up at six. I always drink water first, and then I go for a run. I sometimes have breakfast with my roommate, but I never eat a big meal before classes. I take the bus to the university at eight. In the evening, I usually work on my community and I often go to bed late.", { grammar: "present-simple", he: "בדוק את ה־s בגוף שלישי ואת מיקום מילות התדירות.", en: "Check third-person -s and adverb position." }),
+              essay("Describe a typical weekday in 50–80 words. Use at least three adverbs of frequency.", "תאר יום חול רגיל ב־50 עד 80 מילים. השתמש לפחות בשלוש מילים של תדירות.", 40, 120, "I usually wake up at six. I always drink water first, and then I take a shower. I sometimes have breakfast with my roommate, but I never eat a big meal before classes. I take the bus to the university at eight. In the evening, I usually cook dinner and I often read before bed.", { grammar: "present-simple", he: "בדוק את ה־s בגוף שלישי ואת מיקום מילות התדירות.", en: "Check third-person -s and adverb position." }),
             ],
           },
         ],
@@ -180,7 +180,7 @@ export const courseA1: Course = {
           },
           {
             slug: "a1-town-articles", kind: "grammar", minutes: 5,
-            title_en: "a, an, the", title_he: "a, an, the",
+            title_en: "a, an, the", title_he: "מילות יידוע",
             exercises: [
               mc("I'd like ___ orange juice, please.", ["a", "an", "the", "—"], 1, { grammar: "articles", he: "orange מתחיל בצליל תנועה.", en: "Vowel sound → an." }),
               mc("It takes ___ hour to get there.", ["a", "an", "the", "—"], 1, { grammar: "articles", he: "ב־hour ה־h לא נשמעת, והצליל הראשון הוא תנועה.", en: "Silent h: 'an hour'." }),

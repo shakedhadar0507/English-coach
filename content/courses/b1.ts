@@ -23,7 +23,7 @@ export const courseB1: Course = {
         lessons: [
           {
             slug: "b1-workplace-grammar", kind: "grammar", minutes: 7,
-            title_en: "Present perfect vs past simple", title_he: "present perfect מול past simple",
+            title_en: "Present perfect vs past simple", title_he: "הווה מושלם מול עבר פשוט",
             intro_he: "כשיש זמן מוגדר בעבר כמו yesterday משתמשים ב־past simple. כשהתוצאה חשובה עכשיו ואין זמן מוגדר: present perfect.",
             intro_en: "Finished time (yesterday) → past simple. Result now, no finished time → present perfect.",
             exercises: [
@@ -74,19 +74,19 @@ export const courseB1: Course = {
             slug: "b1-career-listening", kind: "listening", minutes: 6,
             title_en: "A real interview", title_he: "ראיון אמיתי",
             exercises: [
-              listen("b1-job-interview", "What has the candidate been doing for the past two years?", ["Working at a bank", "Running a networking community", "Studying abroad", "Building an app"], 1, { he: "הוא מנהל קהילת נטוורקינג לסטודנטים ויזמים.", en: "Running a networking community." }),
-              listen("b1-job-interview", "How did the community grow?", ["Paid ads", "Word of mouth", "A university grant", "Sponsorships"], 1, { he: "word of mouth הוא המלצות מפה לאוזן.", en: "Word of mouth." }),
-              listen("b1-job-interview", "How many members does the community have now?", ["Twenty", "Two hundred", "Three hundred", "Thirty"], 2, { he: "from twenty to three hundred, כלומר שלוש מאות.", en: "From twenty to three hundred." }),
+              listen("b1-job-interview", "What has the candidate been doing for the past two years?", ["Working at a bank", "Coordinating projects at a travel company", "Studying abroad", "Building an app"], 1, { he: "היא עובדת כרכזת פרויקטים בחברת תיירות קטנה.", en: "Working as a project coordinator at a travel company." }),
+              listen("b1-job-interview", "How did the company get more customers?", ["Paid ads", "Word of mouth", "A university grant", "Sponsorships"], 1, { he: "word of mouth הוא המלצות מפה לאוזן.", en: "Word of mouth." }),
+              listen("b1-job-interview", "How many regular customers do they have now?", ["Twenty", "Two hundred", "Three hundred", "Thirty"], 2, { he: "from twenty to three hundred, כלומר שלוש מאות.", en: "From twenty to three hundred." }),
               dictation("b1-job-interview", 4, ["Impressive. Why are you interested in this role?", "Impressive! Why are you interested in this role?"], { he: "interested in ואחריו שם עצם.", en: "interested in + noun." }),
             ],
           },
           {
             slug: "b1-career-grammar", kind: "grammar", minutes: 6,
-            title_en: "For, since and the past perfect", title_he: "for, since ועבר מושלם",
+            title_en: "For, since and the past perfect", title_he: "כמה זמן ומאז מתי, ועבר מושלם",
             intro_he: "for למשך זמן (for two years), since לנקודת התחלה (since 2023). past perfect מתאר משהו שקרה לפני משהו אחר בעבר.",
             intro_en: "for + period, since + starting point. Past perfect = earlier past.",
             exercises: [
-              mc("I've managed the community ___ two years.", ["since", "for", "from", "during"], 1, { grammar: "present-perfect", he: "two years הוא משך זמן, ולכן for.", en: "A period → for." }),
+              mc("I've worked in this company ___ two years.", ["since", "for", "from", "during"], 1, { grammar: "present-perfect", he: "two years הוא משך זמן, ולכן for.", en: "A period → for." }),
               mc("She has worked in sales ___ 2021.", ["for", "since", "from", "in"], 1, { grammar: "present-perfect", he: "2021 היא נקודת התחלה, ולכן since.", en: "A starting point → since." }),
               mc("When I arrived, the interview ___.", ["already started", "had already started", "has already started", "already starts"], 1, { grammar: "past-perfect", he: "הראיון התחיל לפני שהגעתי: had started.", en: "Earlier past → past perfect." }),
               fill("By the time we launched, we ___ (talk) to over fifty users.", [["had talked", "had already talked"]], { grammar: "past-perfect", he: "by the time בעבר, והפעולה הקודמת ב־had ופועל בצורה שלישית.", en: "By the time + past → had + past participle." }),
@@ -99,8 +99,8 @@ export const courseB1: Course = {
             exercises: [
               mc("Which answer to 'What's your biggest weakness?' sounds most professional?", ["I don't have weaknesses.", "Sometimes I take on too much, so I've started planning my week more carefully.", "I'm lazy.", "I hate working with people."], 1, { vocab: "weakness", he: "תשובה טובה מציגה חולשה אמיתית יחד עם מה שאתה עושה כדי להשתפר.", en: "Show a real weakness plus what you're doing about it." }),
               tr("הגשתי מועמדות למשרה בחברת סטארט־אפ.", ["I applied for a job at a startup.", "I applied for a position at a startup.", "I applied for a job at a start-up.", "I applied for a role at a startup."], { vocab: "apply", he: "apply for a job, עם for.", en: "apply for a job/position." }),
-              speak("Answer: 'Tell me about yourself.' Talk for about 45 seconds about your studies, experience and one achievement.", "ענה על השאלה ספר לי על עצמך. דבר כ־45 שניות על הלימודים, הניסיון והישג אחד.", ["experience", "achieve"], "I'm a business student at Tel Aviv University. For the past two years, I've been running a community that connects students with experienced founders. One thing I've achieved is growing it from twenty to three hundred members without a budget.", { grammar: "present-perfect", he: "for the past two years עם present perfect.", en: "'For the past two years' + present perfect." }),
-              essay("Write a short cover letter paragraph (80–120 words) for a job you would like. Mention your experience, a skill and an achievement.", "כתוב פסקה ממכתב מקדים (80 עד 120 מילים) למשרה שהיית רוצה. ציין ניסיון, מיומנות והישג.", 70, 160, "I am applying for the Community Manager position at your company. For the past two years, I have been managing a networking community for students and founders. During this time, I have organized more than forty events and built partnerships with three universities. My strongest skill is bringing people together and keeping them engaged. I am especially proud that we grew from twenty to three hundred members through word of mouth alone. I would welcome the opportunity to bring this experience to your team.", { grammar: "present-perfect", he: "בדוק present perfect עם for ו־since, וטון מקצועי.", en: "Check present perfect with for/since and a professional tone." }),
+              speak("Answer: 'Tell me about yourself.' Talk for about 45 seconds about your studies, experience and one achievement.", "ענה על השאלה ספר לי על עצמך. דבר כ־45 שניות על הלימודים, הניסיון והישג אחד.", ["experience", "achieve"], "I studied economics at university. For the past two years, I've been working as a sales coordinator at a software company. One thing I've achieved is reducing our response time to customers by half.", { grammar: "present-perfect", he: "for the past two years עם present perfect.", en: "'For the past two years' + present perfect." }),
+              essay("Write a short cover letter paragraph (80–120 words) for a job you would like. Mention your experience, a skill and an achievement.", "כתוב פסקה ממכתב מקדים (80 עד 120 מילים) למשרה שהיית רוצה. ציין ניסיון, מיומנות והישג.", 70, 160, "I am applying for the Customer Success position at your company. For the past two years, I have been working as a support coordinator at an online retailer. During this time, I have handled more than two thousand customer requests and trained four new team members. My strongest skill is explaining complex problems in simple words. I am especially proud that our customer satisfaction score rose from 78 to 92 percent. I would welcome the opportunity to bring this experience to your team.", { grammar: "present-perfect", he: "בדוק present perfect עם for ו־since, וטון מקצועי.", en: "Check present perfect with for/since and a professional tone." }),
             ],
           },
         ],
