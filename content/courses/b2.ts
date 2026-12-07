@@ -33,8 +33,8 @@ export const courseB2: Course = {
           },
           {
             slug: "b2-pitch-grammar", kind: "grammar", minutes: 7,
-            title_en: "The passive in business", title_he: "סביל באנגלית עסקית",
-            intro_he: "בסביל המוקד הוא על הפעולה או התוצאה ולא על מי שביצע אותה: The platform was launched in 2024.",
+            title_en: "The passive in business", title_he: "סביל: כשלא חשוב מי עשה את הפעולה",
+            intro_he: "בסביל אומרים מה קרה, בלי להדגיש מי עשה את זה. למשל: הפלטפורמה הושקה ב־2024. בשיעור תתרגל לזהות ולבנות משפטים כאלה.",
             intro_en: "The passive focuses on the action/result: 'The platform was launched in 2024.'",
             exercises: [
               mc("The app ___ by more than 3,000 students last semester.", ["used", "was used", "has used", "is using"], 1, { grammar: "passive-voice", he: "האפליקציה לא השתמשה, השתמשו בה: was used.", en: "The app didn't use; it was used." }),
@@ -52,7 +52,7 @@ export const courseB2: Course = {
               mc("Which sentence sounds most natural in a pitch?", ["We are growing 20% month over month.", "We grow every month 20 percent more.", "Each month we are more 20%.", "Our growth is month to month of 20%."], 0, { vocab: "scale", he: "month over month הוא הביטוי המקובל לצמיחה חודשית.", en: "'month over month' is the standard phrase." }),
               tr("ההכנסות שלנו הוכפלו מאז ינואר.", ["Our revenue has doubled since January.", "Our revenues have doubled since January.", "Revenue has doubled since January."], { vocab: "revenue", grammar: "present-perfect", he: "since ינואר עם present perfect: has doubled.", en: "since + present perfect." }),
               fill("Is this plan ___ with only two engineers?", [["feasible", "realistic"]], { vocab: "feasible", he: "feasible פירושו ישים, אפשרי לביצוע.", en: "feasible = possible to do." }),
-              speak("Pitch your project or community in about one minute: the problem, your solution, traction, and what you need.", "הצג את הפרויקט או הקהילה שלך בכדקה: הבעיה, הפתרון, ההתקדמות ומה אתה צריך.", ["problem", "growing", "raise"], "Students want to meet senior founders, but networking events are awkward and expensive. We built RunConnect: early-morning group runs where students and CEOs talk naturally. We've grown to three hundred members in two years, and companies are already asking to sponsor. We're looking for partners to scale to three more cities.", { he: "מבנה ברור: בעיה, פתרון, נתונים, בקשה.", en: "Clear structure: problem, solution, traction, ask." }),
+              speak("Pitch a product idea in about one minute. You can use this idea: an app that helps families plan healthy weekly meals. Cover the problem, your solution, traction, and what you need.", "הצג רעיון למוצר בכדקה. אפשר להשתמש ברעיון הזה: אפליקציה שעוזרת למשפחות לתכנן ארוחות בריאות לשבוע. כלול את הבעיה, הפתרון, ההתקדמות ומה אתה צריך.", ["problem", "growing", "raise"], "Busy parents want to cook healthy food, but planning meals every week takes hours. We built MealMap: an app that creates a weekly menu and a shopping list in two minutes. We launched six months ago, and we're growing twenty percent month over month with four thousand active families. We're raising half a million dollars to expand to three new markets.", { he: "מבנה ברור: בעיה, פתרון, נתונים, בקשה.", en: "Clear structure: problem, solution, traction, ask." }),
             ],
           },
         ],
@@ -80,7 +80,7 @@ export const courseB2: Course = {
           },
           {
             slug: "b2-meetings-grammar", kind: "grammar", minutes: 7,
-            title_en: "Reported speech", title_he: "דיבור עקיף",
+            title_en: "Reported speech", title_he: "דיבור עקיף: לספר מה מישהו אמר",
             intro_he: "בדיבור עקיף בדרך כלל זזים זמן אחד אחורה: I am busy הופך ל־She said she was busy.",
             intro_en: "In reported speech we usually shift tense back: 'I am busy' → She said she was busy.",
             exercises: [

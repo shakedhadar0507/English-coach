@@ -33,7 +33,7 @@ export const courseC1: Course = {
           },
           {
             slug: "c1-precision-grammar", kind: "grammar", minutes: 8,
-            title_en: "Inversion and mixed conditionals", title_he: "היפוך ומשפטי תנאי מעורבים",
+            title_en: "Inversion and mixed conditionals", title_he: "היפוך סדר מילים ומשפטי תנאי מתקדמים",
             intro_he: "היפוך נותן משקל ורשמיות: Not only did we miss the deadline, but we also lost the client. תנאי מעורב מחבר עבר להווה: If we had tested it, we wouldn't be in this situation now.",
             intro_en: "Inversion adds emphasis/formality. Mixed conditionals link a past condition to a present result.",
             exercises: [
@@ -82,7 +82,7 @@ export const courseC1: Course = {
           },
           {
             slug: "c1-academic-grammar", kind: "grammar", minutes: 7,
-            title_en: "Hedging and discourse markers", title_he: "סייגים ומילות קישור",
+            title_en: "Hedging and discourse markers", title_he: "ניסוח זהיר ומילות קישור",
             intro_he: "בכתיבה אקדמית מסייגים טענות (tends to, appears to, is likely to) ומחברים רעיונות במילות קישור מדויקות (whereas, thereby, nevertheless).",
             intro_en: "Academic writing hedges claims and connects ideas with precise markers.",
             exercises: [

@@ -30,6 +30,8 @@ async function ensureOwner(url: string) {
 async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL missing");
+  // Preview deployments share the production database: never migrate or reseed it from a preview build.
+  if (process.env.VERCEL_ENV === "preview") { console.log("preview build: database bootstrap skipped"); return; }
   await migrate(url);
   await seedContent(url);
   await ensureOwner(url);

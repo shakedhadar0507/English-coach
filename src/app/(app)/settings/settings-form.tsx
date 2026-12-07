@@ -169,8 +169,7 @@ export function SettingsForm({ prefs: p0, goals: g0, level, levelSource, email, 
         <h2 className="font-bold">{t.settings.notifications}</h2>
         <label className="flex items-center justify-between gap-3"><span>{t.settings.reminderEnabled}</span>
           <input type="checkbox" className="h-5 w-5 accent-[var(--color-primary)]" checked={prefs.reminder_enabled} onChange={(e) => save({ reminder_enabled: e.target.checked })} /></label>
-        <label className="flex items-center justify-between gap-3"><span>{t.settings.reminderTime}</span>
-          <input type="time" className={input} value={prefs.reminder_time} onChange={(e) => e.target.value && save({ reminder_time: e.target.value }, 600)} dir="ltr" /></label>
+        <p className="text-sm text-muted">{t.settings.reminderNote}</p>
         <label className="flex items-center justify-between gap-3"><span>{t.settings.timezone}</span>
           <span className="flex items-center gap-2"><span className="text-sm text-muted" dir="ltr">{prefs.timezone}</span>
             <Button type="button" variant="ghost" className="min-h-9 px-2 text-sm" onClick={() => save({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })}>↻</Button></span></label>

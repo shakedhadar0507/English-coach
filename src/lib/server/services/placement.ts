@@ -48,6 +48,7 @@ export async function answerPlacement(userId: string, assessmentId: string, item
   if (!key) throw new HttpError(404, "item_not_found");
   let result;
   try { result = gradeExercise(key.type, key.answer, response); } catch { throw new HttpError(400, "invalid_response"); }
+  const feedback = await placementFeedback(itemId, key, result);
 
   return withUser(userId, async (db) => {
     const { rows: [a] } = await db.query("select id, status from assessments where id = $1 for update", [assessmentId]);
@@ -59,15 +60,26 @@ export async function answerPlacement(userId: string, assessmentId: string, item
     const bank = await loadBank(db);
     const responses = await loadResponses(db, assessmentId);
     const next = nextItem(bank, responses);
-    if (next) return { done: false as const, answered: responses.length, next: await toPublic(db, bank.find((b) => b.id === next.id)!) };
+    if (next) return { done: false as const, answered: responses.length, feedback, next: await toPublic(db, bank.find((b) => b.id === next.id)!) };
 
     const summary = summarize(responses);
     await db.query(
       `update assessments set status = 'completed', completed_at = now(), overall_level = $2, overall_confidence = $3, skill_results = $4, state = $5 where id = $1`,
       [assessmentId, summary.overall.level, summary.overall.confidence, summary.skills, { overall: summary.overall }]);
     await db.query("update profiles set current_level = $1, level_source = 'placement' where id = private.uid()", [summary.overall.level]);
-    return { done: true as const, answered: responses.length, result: summary };
+    return { done: true as const, answered: responses.length, feedback, result: summary };
   });
+}
+
+/** Right/wrong plus the correct answer, so the learner always knows how they did on each question. */
+async function placementFeedback(itemId: string, key: { answer: ExerciseKey; type: string }, result: { isCorrect: boolean; correctAnswer: string }) {
+  const correct = (key.answer as { correct?: string[] }).correct;
+  let correctAnswer = result.correctAnswer;
+  if (correct?.length) {
+    const prompt = await withOwner(async (db) => (await db.query("select prompt from assessment_items where id = $1", [itemId])).rows[0]?.prompt as { options?: { id: string; text: string }[] } | undefined);
+    correctAnswer = (prompt?.options ?? []).filter((o) => correct.includes(o.id)).map((o) => o.text).join(", ");
+  }
+  return { verdict: result.isCorrect ? "correct" as const : "incorrect" as const, isCorrect: result.isCorrect, correctAnswer, correctOptionIds: correct };
 }
 
 export async function listAssessments(userId: string) {

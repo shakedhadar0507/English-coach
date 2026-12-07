@@ -18,7 +18,7 @@ export default async function SettingsPage() {
     <div>
       <PageHeader title={t.settings.title} />
       <SettingsForm prefs={{ ...prefs, theme }} goals={goals.map((g) => g.goal)} level={profile.current_level} levelSource={profile.level_source}
-        email={user.email} aiSpent={ai.spent} push={{ configured: pushConfigured(), publicKey: vapidPublicKey() }} />
+        email={user.email} aiSpent={ai.spent} push={{ configured: await pushConfigured(), publicKey: await vapidPublicKey() }} />
     </div>
   );
 }

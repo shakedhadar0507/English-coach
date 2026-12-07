@@ -141,6 +141,23 @@ export function validateBundle(input: ContentBundleInput): { issues: Issue[]; ch
         else if (normalizeAnswer(l.segments[ex.segment].text) !== normalizeAnswer(ex.answer.accepted[0])) add("error", "exercise", where, "dictation_mismatch", "First accepted answer differs from the audio transcript");
         break;
       }
+      case "match_pairs": {
+        const L = new Set(ex.prompt.left.map((o) => o.id)); const R = new Set(ex.prompt.right.map((o) => o.id));
+        const usedL = new Set<string>(); const usedR = new Set<string>();
+        for (const [l, r] of ex.answer.pairs) {
+          if (!L.has(l) || !R.has(r)) add("error", "exercise", where, "bad_pair", `Pair ${l}-${r} references a missing option`);
+          if (usedL.has(l) || usedR.has(r)) add("error", "exercise", where, "dup_pair", "An option is used in two pairs");
+          usedL.add(l); usedR.add(r);
+        }
+        if (ex.answer.pairs.length !== L.size || L.size !== R.size) add("error", "exercise", where, "pair_count", "Every option must belong to exactly one pair");
+        const rt = ex.prompt.right.map((o) => normalizeAnswer(o.text)); const lt = ex.prompt.left.map((o) => normalizeAnswer(o.text));
+        if (new Set(rt).size !== rt.length || new Set(lt).size !== lt.length) add("error", "exercise", where, "ambiguous_pairs", "Two options in a column are identical");
+        break;
+      }
+      case "repeat_aloud": case "translate_en_he": {
+        if (!ex.answer.accepted.length) add("error", "exercise", where, "no_answer", "No accepted answer");
+        break;
+      }
       case "write_sentence": {
         for (const w of ex.answer.required_words) if (!normalizeAnswer(ex.answer.sample).includes(normalizeAnswer(w))) add("error", "exercise", where, "sample_missing_word", `Sample answer lacks required word ${w}`);
         break;
@@ -150,7 +167,10 @@ export function validateBundle(input: ContentBundleInput): { issues: Issue[]; ch
 
   for (const l of lessons) {
     l.exercises.forEach((ex, i) => checkExercise(ex, `${l.slug}#${i + 1}`, l.unit.level));
-    if (l.exercises.length < 2 && !["speaking", "writing"].includes(l.kind)) add("warning", "lesson", l.slug, "few_exercises", "Lesson has fewer than 2 exercises");
+    const practice = l.exercises.filter((e) => e.type !== "word_card").length;
+    if (practice < 10 && !["speaking", "writing"].includes(l.kind)) add("warning", "lesson", l.slug, "short_lesson", `Lesson has only ${practice} practice exercises (target 10+)`);
+    const sufs = l.exercises.map((e, i) => e.id ?? String(i + 1));
+    if (new Set(sufs).size !== sufs.length) add("error", "lesson", l.slug, "duplicate_exercise_id", "Two exercises share an id");
   }
   for (const a of raw.assessment) {
     checkExercise(a.exercise, `assessment:${a.slug}`, a.level);

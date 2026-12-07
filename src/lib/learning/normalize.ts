@@ -24,6 +24,9 @@ export function normalizeAnswer(input: string): string {
     .replace(/[‘’ʼ`´]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[–—]/g, "-")
+    .replace(/[\u0591-\u05C7]/g, "")      // Hebrew niqqud and cantillation
+    .replace(/[\u05BE]/g, " ")             // maqaf
+    .replace(/[\u05F3\u05F4]/g, "")        // geresh / gershayim
     .trim();
   s = s.replace(/\bcan not\b/g, "cannot");
   for (const [re, rep] of CONTRACTIONS) s = s.replace(re, rep);

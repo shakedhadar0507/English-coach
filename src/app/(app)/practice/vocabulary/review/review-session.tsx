@@ -92,6 +92,8 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
           {c.level && <Badge>{c.level}</Badge>}<span className="text-xs text-muted">{c.part_of_speech}</span>
         </div>
 
+        <p data-instruction className="text-base font-semibold text-primary -mt-1">{t.vocab.modeInstr[c.mode]}</p>
+
         {c.mode !== "production" && (
           <div className="flex items-center gap-3">
             <En className="text-3xl font-bold">{c.lemma}</En>
@@ -138,7 +140,8 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
             {example && <div className="rounded-xl bg-surface p-3"><En block>{example.sentence_en}</En>{example.translation_he && locale === "he" && <p className="text-sm text-muted mt-1">{example.translation_he}</p>}</div>}
             {c.mode === "flashcard" ? (
               <div>
-                <p className="text-sm text-muted mb-2">{t.vocab.howWell}</p>
+                <p className="text-sm font-semibold mb-1">{t.vocab.howWell}</p>
+                <p className="text-xs text-muted mb-2">{t.vocab.ratingHelp}</p>
                 <div className="grid grid-cols-4 gap-2">
                   <Button variant="danger" onClick={() => rate(1)} className="px-2">{t.vocab.again}</Button>
                   <Button variant="secondary" onClick={() => rate(2)} className="px-2">{t.vocab.hard}</Button>

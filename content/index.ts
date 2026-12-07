@@ -8,6 +8,15 @@ import { courseB2 } from "./courses/b2";
 import { courseC1 } from "./courses/c1";
 import { assessmentItems, placementListening } from "./assessment";
 import type { ContentBundleInput } from "./validate";
+import { augmentCourse, registerExisting, vocabCourse, vocabEntriesFromSets } from "./generate";
+import { setsA1 } from "./vocab-sets/a1";
+import { setsA2 } from "./vocab-sets/a2";
+import { setsB1 } from "./vocab-sets/b1";
+import { setsB2 } from "./vocab-sets/b2";
+import { setsC1 } from "./vocab-sets/c1";
+import { readingCourse } from "./reading";
+import { extraExercises } from "./extras";
+import type { CourseInput } from "./schema";
 
 export const categories = [
   { slug: "everyday-conversations", title_en: "Everyday Conversations", title_he: "שיחות יומיומיות" },
@@ -31,10 +40,30 @@ export const levels = [
   { code: "C2", ordinal: 6, title_en: "Proficient", title_he: "שליטה מלאה", description_en: "Can understand virtually everything heard or read and express themselves with precision and nuance.", description_he: "מבין כמעט כל דבר ששומע או קורא, ומתבטא בדיוק ובדקות." },
 ] as const;
 
+const allVocabulary = [...vocabulary, ...vocabEntriesFromSets([...setsA1, ...setsA2, ...setsB1, ...setsB2, ...setsC1])];
+const allListening = [...listening, ...placementListening];
+const handWritten: CourseInput[] = [courseA1, courseA2, courseB1, courseB2, courseC1, readingCourse].map((c) => {
+  const copy = structuredClone(c);
+  for (const m of copy.modules) for (const u of m.units) for (const l of u.lessons) {
+    l.exercises = l.exercises.map((e, i) => (e.id ? e : { ...e, id: String(i + 1) }));
+    (extraExercises[l.slug] ?? []).forEach((e, i) => l.exercises.push({ ...e, id: `x${i + 1}` }));
+  }
+  return copy;
+});
+registerExisting(handWritten.flatMap((c) => c.modules.flatMap((m) => m.units.flatMap((u) => u.lessons.flatMap((l) => l.exercises)))));
+registerExisting(assessmentItems.map((a) => a.exercise));
+const vocabMap = new Map(allVocabulary.map((v) => [v.lemma.toLowerCase(), v]));
+const grammarMap = new Map(grammarTopics.map((g) => [g.slug, g]));
+const listeningMap = new Map(allListening.map((l) => [l.slug, l]));
+const augmented = handWritten.map((c) => augmentCourse(structuredClone(c), vocabMap, grammarMap, listeningMap));
+
 export const bundle: ContentBundleInput = {
   grammar: grammarTopics,
-  vocabulary,
-  listening: [...listening, ...placementListening],
-  courses: [courseA1, courseA2, courseB1, courseB2, courseC1],
+  vocabulary: allVocabulary,
+  listening: allListening,
+  courses: [
+    ...augmented,
+    vocabCourse("A1", setsA1), vocabCourse("A2", setsA2), vocabCourse("B1", setsB1), vocabCourse("B2", setsB2), vocabCourse("C1", setsC1),
+  ],
   assessment: assessmentItems,
 };

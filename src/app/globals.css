@@ -113,3 +113,19 @@ body {
   to { transform: scale(1); opacity: 1; }
 }
 .animate-pop { animation: pop-in 180ms ease-out; }
+
+@keyframes nav-progress { 0% { width: 0; } 30% { width: 45%; } 70% { width: 75%; } 100% { width: 92%; } }
+.nav-progress-run { animation: nav-progress 4s cubic-bezier(.1,.7,.3,1) forwards; }
+
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.animate-shake { animation: shake 0.25s ease-in-out 2; }
+
+@keyframes celebrate { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+.animate-celebrate { animation: celebrate 500ms cubic-bezier(.2,.9,.3,1.2); }
+
+@keyframes skeleton { 0% { opacity: .55; } 50% { opacity: 1; } 100% { opacity: .55; } }
+.skeleton { background: var(--c-border); border-radius: 1rem; animation: skeleton 1.2s ease-in-out infinite; }
+
+/* Every interactive card-like link gives visible feedback when pressed. */
+a.press, button.press { transition: transform 80ms ease, background-color 120ms ease; }
+a.press:active, button.press:active { transform: scale(0.98); }

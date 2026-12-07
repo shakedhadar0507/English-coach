@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-11-19. Verified locally against Postgres 16 with a production build (`next build` + `next start`).
+Last updated: 2026-12-07. Verified locally against Postgres 16 with a production build (`next build` + `next start`).
 Deployed on Vercel (free Hobby plan) since 2026-11-24, with a free Neon Postgres project; the earlier free Render service slept when idle (see docs/DEPLOYMENT.md).
 
 Legend: ✅ implemented and tested · 🟡 implemented, not fully verified · ⛔ blocked · ❌ not implemented
@@ -17,7 +17,11 @@ Legend: ✅ implemented and tested · 🟡 implemented, not fully verified · �
 | Onboarding (language, goals, accent, minutes) | ✅ | E2E |
 | Adaptive placement test + results, retake, history, manual level | ✅ | E2E runs a full test; unit tests for the estimator. Capped at C1 |
 | Daily plan (reviews, mistakes, lessons by weakness, productive task, new words) | ✅ | Unit tests; shown on Home in E2E |
-| Lesson player (13 exercise types, feedback with rule + example, pause/resume, summary) | ✅ | E2E completes a lesson; progress recorded |
+| Lesson player (16 exercise types incl. word cards, match pairs, read aloud, translate to Hebrew; instruction on every exercise; sticky actions; sounds; summary) | ✅ | E2E completes a vocab lesson (cards + matching) and checks instructions |
+| Content: 130 lessons, 2,776 exercises (median 20 per lesson), 597 words in 40 themed sets, reading course | ✅ | `npm run content:validate`: 0 errors |
+| Tap any English word for its Hebrew meaning (course dictionary → built-in common words → free MyMemory, cached) | ✅ | E2E taps a word |
+| Placement feedback after every answer + "I don't know" | ✅ | E2E checks right/wrong + correct option on every question |
+| Daily reminder push at ~20:00 Israel time if no practice today (Vercel Cron, once per local day) | ✅ | Local end-to-end test: encrypted push delivered and decrypted; not resent same day; skipped after practice. Real iPhone delivery needs the app on the home screen |
 | Vocabulary SRS (FSRS, flashcard/recognition/production, mastery needs production) | ✅ | Unit + integration tests; E2E learns words |
 | Word library (search, filters, sort, save/difficult, personal words, word detail) | ✅ | E2E opens a word page; add-word form not E2E-tested (🟡 for that form) |
 | Grammar guide + practice by topic | ✅ | Pages render in E2E |

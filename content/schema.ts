@@ -70,10 +70,12 @@ const base = {
   explanation_he: z.string().min(1),
   grammar: z.string().optional(),     // grammar topic slug
   vocab: z.string().optional(),       // vocabulary lemma
+  id: z.string().regex(/^[a-z0-9-]+$/).optional(), // stable slug suffix (generated exercises)
 };
+const PairOption = z.object({ id: z.string().min(1), text: z.string().min(1) });
 
 export const Exercise = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("multiple_choice"), prompt: z.object({ question: z.string(), question_he: z.string().optional(), options: z.array(Option).min(2).max(6) }), answer: ChoiceAnswer }),
+  z.object({ ...base, type: z.literal("multiple_choice"), prompt: z.object({ question: z.string(), question_he: z.string().optional(), audio: z.string().optional(), instruction_he: z.string().optional(), options: z.array(Option).min(2).max(6) }), answer: ChoiceAnswer }),
   z.object({ ...base, type: z.literal("identify_error"), prompt: z.object({ question: z.string(), options: z.array(Option).min(2).max(6) }), answer: ChoiceAnswer }),
   z.object({ ...base, type: z.literal("reading_mc"), prompt: z.object({ passage: z.string().min(20), question: z.string(), options: z.array(Option).min(2).max(6) }), answer: ChoiceAnswer }),
   z.object({ ...base, type: z.literal("listening_mc"), listening: z.string(), prompt: z.object({ question: z.string(), options: z.array(Option).min(2).max(6) }), answer: ChoiceAnswer }),
@@ -82,6 +84,10 @@ export const Exercise = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("correct_sentence"), prompt: z.object({ sentence: z.string() }), answer: TextAnswer }),
   z.object({ ...base, type: z.literal("rewrite"), prompt: z.object({ sentence: z.string(), instruction_en: z.string(), instruction_he: z.string() }), answer: TextAnswer }),
   z.object({ ...base, type: z.literal("translate_he_en"), prompt: z.object({ source: z.string() }), answer: TextAnswer }),
+  z.object({ ...base, type: z.literal("translate_en_he"), prompt: z.object({ source: z.string() }), answer: TextAnswer }),
+  z.object({ ...base, type: z.literal("word_card"), prompt: z.object({ word: z.string(), pos: z.string(), ipa: z.string().optional(), he: z.array(z.string()).min(1), definition_en: z.string().optional(), note_he: z.string().optional(), example_en: z.string(), example_he: z.string().optional() }), answer: z.object({}) }),
+  z.object({ ...base, type: z.literal("match_pairs"), prompt: z.object({ left: z.array(PairOption).min(3).max(6), right: z.array(PairOption).min(3).max(6) }), answer: z.object({ pairs: z.array(z.tuple([z.string(), z.string()])).min(3) }) }),
+  z.object({ ...base, type: z.literal("repeat_aloud"), prompt: z.object({ text: z.string().min(1), he: z.string().optional() }), answer: TextAnswer }),
   z.object({ ...base, type: z.literal("write_sentence"), prompt: z.object({ instruction_en: z.string(), instruction_he: z.string(), required_words: z.array(z.string()).min(1) }), answer: z.object({ accepted: z.array(z.string()).default([]), required_words: z.array(z.string()).min(1), sample: z.string() }) }),
   z.object({ ...base, type: z.literal("dictation"), listening: z.string(), segment: z.number().int().min(0), prompt: z.object({ instruction_he: z.string().optional() }), answer: TextAnswer }),
   z.object({ ...base, type: z.literal("speaking_prompt"), prompt: z.object({ task_en: z.string(), task_he: z.string(), target_words: z.array(z.string()).default([]) }), answer: z.object({ sample: z.string() }) }),

@@ -11,8 +11,37 @@ async function login(page: Page) {
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 }
 
-/** Answers whatever exercise is on screen with a plausible (not necessarily correct) response. */
-async function answerCurrent(page: Page) {
+/** Solves a match-pairs board by trial: tap a left item, then try right items until it locks in. */
+async function solvePairs(page: Page) {
+  for (let guard = 0; guard < 40; guard++) {
+    const left = page.locator("[data-pair-left]:not([disabled])");
+    if (!(await left.count())) return;
+    const rights = page.locator("[data-pair-right]:not([disabled])");
+    const n = await rights.count();
+    for (let j = 0; j < n; j++) {
+      await left.first().click();
+      const before = await page.locator("[data-pair-left][disabled]").count();
+      await rights.nth(j).click();
+      await page.waitForTimeout(150);
+      if ((await page.locator("[data-pair-left][disabled]").count()) > before || !(await page.locator("[data-pair-left]").count())) break;
+      await page.waitForTimeout(500);
+    }
+  }
+}
+
+/**
+ * Answers whatever exercise is on screen with a plausible (not necessarily correct) response.
+ * Returns the kind of screen it handled.
+ */
+async function answerCurrent(page: Page): Promise<"card" | "pairs" | "speak" | "checked"> {
+  await page.locator("[data-instruction], [data-pair-left]").first().waitFor();
+  const gotIt = page.getByRole("button", { name: /^(הבנתי, המשך|Got it, continue)$/ });
+  if (await gotIt.isVisible().catch(() => false)) { await gotIt.click(); return "card"; }
+  if (await page.locator("[data-pair-left]").count()) { await solvePairs(page); await page.locator("[data-feedback]").waitFor(); return "pairs"; }
+  const cantSpeak = page.locator("[data-cant-speak]");
+  if (await cantSpeak.isVisible().catch(() => false)) { await cantSpeak.click(); return "speak"; }
+  const readIt = page.getByRole("button", { name: /הקראתי את המשפט בקול|I read it aloud/ });
+  if (await readIt.isVisible().catch(() => false)) { await readIt.click(); return "speak"; }
   await page.getByRole("button", { name: /^(בדיקה|Check)$/ }).waitFor();
   const radios = page.getByRole("radio");
   if (await radios.count()) { await radios.first().click(); }
@@ -25,6 +54,7 @@ async function answerCurrent(page: Page) {
     await page.locator("textarea, input[type=text]").first().fill("I usually go to work by bus.");
   }
   await page.getByRole("button", { name: /^(בדיקה|Check)$/ }).click();
+  return "checked";
 }
 
 test.describe.serial("English Coach", () => {
@@ -55,18 +85,32 @@ test.describe.serial("English Coach", () => {
     const page = shared;
     await login(page);
     await expect(page).toHaveURL(/\/onboarding/);
-    await page.getByRole("button", { name: /^(התחלה|Start)$/ }).click();
+    await expect(page.getByRole("heading", { name: /נעים להכיר|Nice to meet you/ })).toBeVisible();
+    await page.getByRole("button", { name: /^(בוא נתחיל|Let's start)$/ }).click();
     await page.getByRole("button", { name: "עברית" }).click();
     const goal = page.getByRole("button", { name: /אנגלית עסקית|Business English/ });
     if ((await goal.getAttribute("aria-pressed")) !== "true") await goal.click();
     await page.getByRole("button", { name: /המשך|Continue/ }).click();
+    await expect(page.getByRole("button", { name: /^15\s*דק׳$/ })).toBeVisible();
     await page.getByRole("button", { name: /המשך|Continue/ }).click();
     await page.getByRole("button", { name: /התחל מבחן|Start the test/ }).click();
+    let sawFeedback = 0;
     for (let i = 0; i < 32; i++) {
       if (await page.getByText(/רמה משוערת|Estimated level/).isVisible().catch(() => false)) break;
-      await answerCurrent(page);
-      await page.waitForTimeout(250);
+      if (i % 3 === 2 && (await page.locator("[data-idk]").isVisible().catch(() => false))) await page.locator("[data-idk]").click();
+      else await answerCurrent(page);
+      // Every placement answer shows right/wrong and the correct answer before moving on.
+      await expect(page.locator("[data-feedback]")).toBeVisible();
+      const v = await page.locator("[data-feedback]").getAttribute("data-feedback");
+      expect(["correct", "incorrect"]).toContain(v);
+      if (v === "incorrect" && (await page.locator("[data-option]").count())) await expect(page.locator("[data-option].border-success")).toHaveCount(1);
+      // No "try again" in the placement test: only a continue button.
+      await expect(page.locator("[data-continue]").locator("xpath=..").getByRole("button")).toHaveCount(1);
+      sawFeedback++;
+      await page.locator("[data-continue]").click();
+      await page.waitForTimeout(150);
     }
+    expect(sawFeedback).toBeGreaterThan(5);
     await expect(page.getByText(/רמה משוערת|Estimated level/)).toBeVisible();
     await expect(page.getByText(/תעודה רשמית|not an official certificate/)).toBeVisible();
     await page.getByRole("button", { name: /סיום|Finish/ }).click();
@@ -92,27 +136,65 @@ test.describe.serial("English Coach", () => {
   test("complete a lesson and record progress", async () => {
     const page = shared;
     await page.goto("/learn/a1-introductions");
-    await page.getByRole("link").filter({ hasText: /./ }).locator("text=/.+/").first();
-    const first = page.locator('a[href^="/lesson/"]').first();
-    await first.click();
-    await page.getByRole("button", { name: /התחל|Start|המשך מהמקום|Resume/ }).first().click();
-    for (let i = 0; i < 20; i++) {
-      if (await page.getByText(/סיכום השיעור|Lesson summary/).isVisible().catch(() => false)) break;
-      await answerCurrent(page);
+    // Back button exists on inner screens.
+    await expect(page.getByRole("button", { name: /^(חזרה|Back)$/ })).toBeVisible();
+    await expect(page.locator('a[href^="/lesson/"]').first()).toBeVisible();
+    await page.goto("/lesson/a1-introductions-vocab");
+    await page.locator("[data-start]").click();
+    // Focus mode: no top bar / tab bar, an exit button instead.
+    await expect(page.locator("[data-exit]")).toBeVisible();
+    const kinds = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      if (await page.locator("[data-summary]").isVisible().catch(() => false)) break;
+      const kind = await answerCurrent(page);
+      kinds.add(kind);
+      if (kind === "card") { await page.waitForTimeout(150); continue; }
       const self = page.getByRole("button", { name: /התשובה שלי נכונה|My answer is correct/ });
       if (await self.isVisible().catch(() => false)) await self.click();
-      await page.getByRole("button", { name: /^(המשך|Continue)$/ }).click();
-      await page.waitForTimeout(200);
+      await page.locator("[data-continue]").click();
+      await page.waitForTimeout(150);
     }
-    await expect(page.getByText(/סיכום השיעור|Lesson summary/)).toBeVisible();
+    await expect(page.locator("[data-summary]")).toBeVisible();
+    await expect(page.getByText(/הרצף נשמר|Streak kept/)).toBeVisible();
+    expect(kinds.has("card")).toBeTruthy();
+    expect(kinds.has("pairs")).toBeTruthy();
     await page.goto("/progress");
     await expect(page.getByText(/שיעורים שהושלמו|Lessons completed/)).toBeVisible();
+  });
+
+  test("grammar lesson shows instructions and the explanation before starting", async () => {
+    const page = shared;
+    await page.goto("/lesson/a1-introductions-grammar");
+    await expect(page.getByText(/לפני שמתחילים|Before you start/)).toBeVisible();
+    await page.locator("[data-start]").click();
+    await expect(page.locator("[data-instruction]").first()).toBeVisible();
+    await expect(page.locator("[data-instruction]").first()).not.toBeEmpty();
+  });
+
+  test("tap any English word to see its Hebrew meaning", async () => {
+    const page = shared;
+    await page.goto("/lesson/a1-introductions-vocab");
+    await page.locator("[data-start]").click();
+    const word = page.locator("[data-word]").first();
+    await word.waitFor();
+    await word.click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator("[lang=he]").first()).toBeVisible({ timeout: 8000 });
+  });
+
+  test("daily reminder cron endpoint runs and is idempotent", async ({ request }) => {
+    const a = await request.get("/api/cron/reminders");
+    expect(a.ok()).toBeTruthy();
+    const b = await request.get("/api/cron/reminders");
+    expect(b.ok()).toBeTruthy();
   });
 
   test("vocabulary: learn new words", async () => {
     const page = shared;
     await page.goto("/practice/vocabulary/review?kind=new");
-    await page.getByRole("button", { name: /הצג תשובה|Show answer/ }).waitFor();
+    await page.locator("[data-instruction]").first().waitFor();
+    await expect(page.locator("[data-instruction]").first()).not.toBeEmpty();
     for (let i = 0; i < 12; i++) {
       const show = page.getByRole("button", { name: /הצג תשובה|Show answer/ });
       const good = page.getByRole("button", { name: /^(טוב|Good)$/ });

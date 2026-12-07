@@ -81,7 +81,7 @@ export const courseA2: Course = {
           },
           {
             slug: "a2-travel-grammar", kind: "grammar", minutes: 6,
-            title_en: "In, on, at", title_he: "in, on, at",
+            title_en: "In, on, at", title_he: "מילות יחס של זמן ומקום",
             intro_he: "at לשעה ולנקודה מדויקת, on ליום ולתאריך, in לחודש, לשנה ולמקום סגור.",
             intro_en: "at + time/point, on + day/date, in + month/year/enclosed place.",
             exercises: [
@@ -133,7 +133,7 @@ export const courseA2: Course = {
               mc("A runner's knee problem after a fall is an ___.", ["injury", "illness", "infection", "accident"], 0, { vocab: "injury", he: "injury היא פציעה גופנית.", en: "Injury = physical damage to the body." }),
               fill("If you ___ every day, your English will improve.", [["practice", "practise"]], { vocab: "practice", he: "practice הוא פועל במשמעות להתאמן. בבריטית כותבים practise.", en: "Verb: practice (US) / practise (UK)." }),
               mc("Can you ___ a good physiotherapist?", ["recommend", "recommend me to", "advise to", "suggest me"], 0, { vocab: "recommend", he: "recommend something, בלי me אחרי הפועל.", en: "recommend + noun (not 'recommend me')." }),
-              tr("הריצה שלי השתפרה מאוד החודש.", ["My running improved a lot this month.", "My running has improved a lot this month.", "My running really improved this month."], { vocab: "improve", he: "improve פירושו להשתפר.", en: "improve = get better." }),
+              tr("השינה שלי השתפרה מאוד החודש.", ["My sleep improved a lot this month.", "My sleep has improved a lot this month.", "My sleep really improved this month."], { vocab: "improve", he: "improve פירושו להשתפר.", en: "improve = get better." }),
             ],
           },
           {

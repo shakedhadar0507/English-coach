@@ -11,7 +11,11 @@ export async function getLessonForPlayer(userId: string, slug: string) {
        from lessons l join curriculum_units u on u.id = l.unit_id where l.slug = $1 and l.status = 'approved'`, [slug]);
     if (!lesson) return null;
     const { rows: exercises } = await db.query(
-      `select e.id, e.type, e.skill, e.prompt, e.listening_material_id from exercises e where e.lesson_id = $1 and e.status = 'approved' order by e.sort`, [lesson.id]);
+      `select e.id, e.type, e.skill, e.prompt, e.listening_material_id, e.grammar_topic_id from exercises e where e.lesson_id = $1 and e.status = 'approved' order by e.sort`, [lesson.id]);
+    const gIds = [...new Set(exercises.map((e) => e.grammar_topic_id).filter(Boolean))];
+    const { rows: grammar } = gIds.length
+      ? await db.query("select id, slug, title_en, title_he, summary_en, summary_he, rules, examples from grammar_topics where id = any($1)", [gIds])
+      : { rows: [] as any[] };
     const lmIds = [...new Set(exercises.map((e) => e.listening_material_id).filter(Boolean))];
     const { rows: materials } = lmIds.length
       ? await db.query("select id, segments, accent, glossary from listening_materials where id = any($1)", [lmIds])
@@ -20,7 +24,7 @@ export async function getLessonForPlayer(userId: string, slug: string) {
       `select id, position, active_seconds, items_completed, items_correct from learning_sessions
        where user_id = private.uid() and lesson_id = $1 and status in ('active','paused') order by last_activity_at desc limit 1`, [lesson.id]);
     const { rows: [prefs] } = await db.query("select accent, voice_rate::float as voice_rate from user_preferences where user_id = private.uid()");
-    return { lesson, exercises, materials, session: session ?? null, prefs };
+    return { lesson, exercises, materials, grammar, session: session ?? null, prefs };
   });
   if (!data) return null;
   const keys = await withOwner(async (db) => {
@@ -28,13 +32,21 @@ export async function getLessonForPlayer(userId: string, slug: string) {
     return new Map(rows.map((r) => [r.exercise_id, r.answer]));
   });
   const mats = new Map(data.materials.map((m) => [m.id, { segments: m.segments, accent: m.accent, glossary: m.glossary }]));
+  const gram = new Map(data.grammar.map((g) => [g.id, { slug: g.slug, title_en: g.title_en, title_he: g.title_he, summary_en: g.summary_en, summary_he: g.summary_he, rules: g.rules, examples: g.examples }]));
+  const { grammar: _g, materials: _m, ...rest } = data;
   return {
-    ...data,
-    exercises: data.exercises.map((e) => ({
-      id: e.id, type: e.type, skill: e.skill, prompt: e.prompt,
-      listening: e.listening_material_id ? mats.get(e.listening_material_id) : undefined,
-      offlineKey: keys.has(e.id) ? offlineKey(e.id, e.type, keys.get(e.id)) : null,
-    })),
+    ...rest,
+    grammarTopics: [...gram.values()],
+    exercises: data.exercises.map((e) => {
+      const key = keys.has(e.id) ? offlineKey(e.id, e.type, keys.get(e.id)) : null;
+      return {
+        id: e.id, type: e.type, skill: e.skill, prompt: e.prompt,
+        grammar: e.grammar_topic_id ? gram.get(e.grammar_topic_id) ?? null : null,
+        listening: e.listening_material_id ? mats.get(e.listening_material_id) : undefined,
+        offlineKey: key,
+        pairHashes: key && key.kind === "pairs" ? (key.hashes as string[]) : undefined,
+      };
+    }),
   };
 }
 
@@ -69,12 +81,12 @@ export async function completeSession(userId: string, sessionId: string, activeS
   const result = await withUser(userId, async (db) => {
     const { rows: [s] } = await db.query("select * from learning_sessions where id = $1 for update", [sessionId]);
     if (!s) throw new HttpError(404, "session_not_found");
-    const totalEx = await db.query("select count(*)::int as n from exercises where lesson_id = $1 and status = 'approved'", [s.lesson_id]);
+    const totalEx = await db.query("select count(*)::int as n from exercises where lesson_id = $1 and status = 'approved' and type <> 'word_card'", [s.lesson_id]);
     // Meaningful completion: every exercise of the lesson must have at least one recorded attempt in this session.
     const { rows: [att] } = await db.query(
       `select count(distinct exercise_id)::int as done, avg(case when first_correct then 1 else 0 end)::float as accuracy from (
-         select distinct on (exercise_id) exercise_id, is_correct as first_correct from exercise_attempts
-         where session_id = $1 order by exercise_id, created_at) x`, [sessionId]);
+         select distinct on (a.exercise_id) a.exercise_id, a.is_correct as first_correct from exercise_attempts a join exercises e on e.id = a.exercise_id
+         where a.session_id = $1 and e.type <> 'word_card' order by a.exercise_id, a.created_at) x`, [sessionId]);
     const complete = att.done >= totalEx.rows[0].n;
     await db.query(
       `update learning_sessions set active_seconds = active_seconds + least(greatest($2, 0), 600), last_activity_at = now(),

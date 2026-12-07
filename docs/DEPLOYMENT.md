@@ -22,9 +22,10 @@ Nothing below has been created yet. Every step that creates a resource or costs 
    Build `npm ci && npm run build`, start `npm run bootstrap && npm start`. Environment variables: `DATABASE_URL`, `AUTH_SECRET`
    (`openssl rand -base64 32`), `APP_URL`, `OWNER_EMAIL`, `OWNER_PASSWORD` (first boot only), optional AI and VAPID variables from `.env.example`.
 4. **Verify:** `GET /api/health` returns `{"ok":true,"db":"up"}`; sign in; complete onboarding on the phone.
-5. **Push (optional):** `npx web-push generate-vapid-keys`, set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`,
-   `CRON_SECRET`; schedule `POST /api/cron/reminders` with `Authorization: Bearer $CRON_SECRET` every 15–30 minutes
-   (e.g. a GitHub Actions workflow).
+5. **Push:** works with no setup. VAPID keys are generated on first use and stored in `private.app_settings`
+   (or set `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` to override). `vercel.json` schedules `GET /api/cron/reminders`
+   daily at 18:00 UTC (Hobby allows one run a day). The job is idempotent per user per local day; if `CRON_SECRET`
+   is set, Vercel sends it as a bearer token and the route requires it.
 
 ## Install on iPhone
 Open the app URL in Safari → Share → Add to Home Screen → Add. Notifications on iOS work only after installing to the

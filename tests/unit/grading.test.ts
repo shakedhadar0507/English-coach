@@ -75,3 +75,37 @@ describe("gradeExercise", () => {
     expect(() => gradeExercise("free_writing", { accepted: [] }, { kind: "text", value: "x" })).toThrow();
   });
 });
+
+describe("new exercise types", () => {
+  it("grades matching pairs and counts wrong taps", () => {
+    const key = { pairs: [["l1", "r1"], ["l2", "r2"], ["l3", "r3"]] as [string, string][] };
+    const all = [["l1", "r1"], ["l2", "r2"], ["l3", "r3"]] as [string, string][];
+    expect(gradeExercise("match_pairs", key, { kind: "pairs", pairs: all, mistakes: 0 }).isCorrect).toBe(true);
+    expect(gradeExercise("match_pairs", key, { kind: "pairs", pairs: all, mistakes: 1 }).isCorrect).toBe(true);
+    const many = gradeExercise("match_pairs", key, { kind: "pairs", pairs: all, mistakes: 3 });
+    expect(many.isCorrect).toBe(false);
+    expect(many.score).toBeGreaterThan(0);
+    expect(gradeExercise("match_pairs", key, { kind: "pairs", pairs: [["l1", "r2"], ["l2", "r1"], ["l3", "r3"]], mistakes: 0 }).isCorrect).toBe(false);
+  });
+
+  it("grades read-aloud transcripts word by word", () => {
+    const key = { accepted: ["I usually wake up at six thirty."] };
+    expect(gradeExercise("repeat_aloud", key, { kind: "text", value: "i usually wake up at six thirty" }).verdict).toBe("correct");
+    const partial = gradeExercise("repeat_aloud", key, { kind: "text", value: "I usually wake at six" });
+    expect(partial.verdict).toBe("almost");
+    expect(partial.missingWords).toEqual(["up", "thirty"]);
+    expect(gradeExercise("repeat_aloud", key, { kind: "text", value: "hello" }).verdict).toBe("incorrect");
+    expect(gradeExercise("repeat_aloud", key, { kind: "text", value: "" }).verdict).toBe("needs_review");
+  });
+
+  it("accepts exact Hebrew translations and sends other phrasings to self-check", () => {
+    const key = { accepted: ["אני שותה קפה כל בוקר."] };
+    expect(gradeExercise("translate_en_he", key, { kind: "text", value: "אני שותה קפה כל בוקר" }).isCorrect).toBe(true);
+    expect(gradeExercise("translate_en_he", key, { kind: "text", value: "אֲנִי שׁוֹתֶה קפה כל בוקר!" }).isCorrect).toBe(true);
+    expect(gradeExercise("translate_en_he", key, { kind: "text", value: "כל בוקר אני שותה קפה" }).verdict).toBe("needs_review");
+  });
+
+  it("word cards are always acknowledged", () => {
+    expect(gradeExercise("word_card", {}, { kind: "ack" }).isCorrect).toBe(true);
+  });
+});
