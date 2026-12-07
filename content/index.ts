@@ -15,6 +15,7 @@ import { setsB1 } from "./vocab-sets/b1";
 import { setsB2 } from "./vocab-sets/b2";
 import { setsC1 } from "./vocab-sets/c1";
 import { readingCourse } from "./reading";
+import { clipsCourse, clipWordSets } from "./clips";
 import { extraExercises } from "./extras";
 import type { CourseInput } from "./schema";
 
@@ -40,7 +41,7 @@ export const levels = [
   { code: "C2", ordinal: 6, title_en: "Proficient", title_he: "שליטה מלאה", description_en: "Can understand virtually everything heard or read and express themselves with precision and nuance.", description_he: "מבין כמעט כל דבר ששומע או קורא, ומתבטא בדיוק ובדקות." },
 ] as const;
 
-const allVocabulary = [...vocabulary, ...vocabEntriesFromSets([...setsA1, ...setsA2, ...setsB1, ...setsB2, ...setsC1])];
+const allVocabulary = [...vocabulary, ...vocabEntriesFromSets([...setsA1, ...setsA2, ...setsB1, ...setsB2, ...setsC1, ...clipWordSets])];
 const allListening = [...listening, ...placementListening];
 const handWritten: CourseInput[] = [courseA1, courseA2, courseB1, courseB2, courseC1, readingCourse].map((c) => {
   const copy = structuredClone(c);
@@ -63,6 +64,7 @@ export const bundle: ContentBundleInput = {
   listening: allListening,
   courses: [
     ...augmented,
+    clipsCourse,
     vocabCourse("A1", setsA1), vocabCourse("A2", setsA2), vocabCourse("B1", setsB1), vocabCourse("B2", setsB2), vocabCourse("C1", setsC1),
   ],
   assessment: assessmentItems,

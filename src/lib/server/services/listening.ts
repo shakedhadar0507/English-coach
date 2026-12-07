@@ -14,6 +14,18 @@ export async function listeningList(userId: string) {
   });
 }
 
+/** Real-world video talks (business and leadership), stored as lessons with slugs clips-*. */
+export async function videoTalks(userId: string) {
+  return withUser(userId, async (db) => {
+    const { rows } = await db.query(
+      `select l.slug, l.title_en, l.title_he, u.level, p.status as progress
+       from lessons l join curriculum_units u on u.id = l.unit_id
+       left join lesson_progress p on p.lesson_id = l.id and p.user_id = private.uid()
+       where l.slug like 'clips-%' and l.status = 'approved' order by u.sort, l.sort`);
+    return rows as { slug: string; title_en: string; title_he: string; level: string; progress: string | null }[];
+  });
+}
+
 /** Placement clips (pt-*) are excluded so the test items can't be previewed. */
 export async function listeningDetail(userId: string, slug: string) {
   const data = await withUser(userId, async (db) => {

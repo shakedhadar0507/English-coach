@@ -183,6 +183,41 @@ test.describe.serial("English Coach", () => {
     await expect(sheet.locator("[lang=he]").first()).toBeVisible({ timeout: 8000 });
   });
 
+  test("business talks: video lesson with key words and questions", async () => {
+    const page = shared;
+    await page.goto("/practice/listening");
+    await expect(page.locator("[data-talks] a")).toHaveCount(6);
+    await page.goto("/lesson/clips-movement-lesson");
+    await page.locator("[data-start]").click();
+    let sawVideo = false;
+    for (let i = 0; i < 30; i++) {
+      if (await page.locator("[data-summary]").isVisible().catch(() => false)) break;
+      if (await page.locator("iframe[data-video]").isVisible().catch(() => false)) {
+        sawVideo = true;
+        await expect(page.locator("iframe[data-video]")).toHaveAttribute("src", /youtube-nocookie\.com\/embed\/V74AxCqOTvg/);
+      }
+      const kind = await answerCurrent(page);
+      if (kind === "card") { await page.waitForTimeout(150); continue; }
+      await page.locator("[data-continue]").click();
+      await page.waitForTimeout(150);
+    }
+    expect(sawVideo).toBeTruthy();
+    await expect(page.locator("[data-summary]")).toBeVisible();
+  });
+
+  test("reading: Hebrew translation toggle and hear-the-answer button", async () => {
+    const page = shared;
+    await page.goto("/lesson/reading-a1-dana-lesson");
+    await page.locator("[data-start]").click();
+    await page.locator("[data-translate]").first().click();
+    await expect(page.getByText(/קוראים לי דנה/)).toBeVisible();
+    await answerCurrent(page);
+    await expect(page.locator("[data-feedback]")).toBeVisible();
+    const v = await page.locator("[data-feedback]").getAttribute("data-feedback");
+    if (v === "correct") await expect(page.locator("[data-hear-answer]")).toBeVisible();
+    else await expect(page.locator("[data-feedback]").getByRole("button", { name: /השמע|Listen/ })).toBeVisible();
+  });
+
   test("daily reminder cron endpoint runs and is idempotent", async ({ request }) => {
     const a = await request.get("/api/cron/reminders");
     expect(a.ok()).toBeTruthy();

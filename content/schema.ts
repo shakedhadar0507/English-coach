@@ -75,9 +75,9 @@ const base = {
 const PairOption = z.object({ id: z.string().min(1), text: z.string().min(1) });
 
 export const Exercise = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("multiple_choice"), prompt: z.object({ question: z.string(), question_he: z.string().optional(), audio: z.string().optional(), instruction_he: z.string().optional(), options: z.array(Option).min(2).max(6) }), answer: ChoiceAnswer }),
+  z.object({ ...base, type: z.literal("multiple_choice"), prompt: z.object({ question: z.string(), question_he: z.string().optional(), audio: z.string().optional(), instruction_he: z.string().optional(), video: z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{11}$/), start: z.number().int().min(0).optional(), end: z.number().int().positive().optional(), speaker: z.string(), title: z.string(), open: z.boolean().optional() }).optional(), options: z.array(Option).min(2).max(6) }), answer: ChoiceAnswer }),
   z.object({ ...base, type: z.literal("identify_error"), prompt: z.object({ question: z.string(), options: z.array(Option).min(2).max(6) }), answer: ChoiceAnswer }),
-  z.object({ ...base, type: z.literal("reading_mc"), prompt: z.object({ passage: z.string().min(20), question: z.string(), options: z.array(Option).min(2).max(6) }), answer: ChoiceAnswer }),
+  z.object({ ...base, type: z.literal("reading_mc"), prompt: z.object({ passage: z.string().min(20), passage_he: z.string().optional(), question: z.string(), question_he: z.string().optional(), options: z.array(Option).min(2).max(6) }), answer: ChoiceAnswer }),
   z.object({ ...base, type: z.literal("listening_mc"), listening: z.string(), prompt: z.object({ question: z.string(), options: z.array(Option).min(2).max(6) }), answer: ChoiceAnswer }),
   z.object({ ...base, type: z.literal("fill_blank"), prompt: z.object({ text: z.string().includes("___"), hint: z.string().optional(), word_bank: z.array(z.string()).optional() }), answer: z.object({ blanks: z.array(z.array(z.string().min(1)).min(1)).min(1) }) }),
   z.object({ ...base, type: z.literal("reorder"), prompt: z.object({ tokens: z.array(z.string().min(1)).min(3) }), answer: TextAnswer }),

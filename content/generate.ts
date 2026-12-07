@@ -39,7 +39,7 @@ export function toWordLike(v: VocabInput): WordLike {
 
 const vid = (w: WordLike, kind: string) => `v-${slugify(w.lemma)}-${kind}`;
 
-function card(w: WordLike): Exercise {
+export function card(w: WordLike): Exercise {
   return {
     type: "word_card", skill: "vocabulary", vocab: w.lemma, id: vid(w, "card"),
     explanation_he: `${w.he.join(", ")}`, explanation_en: w.def || w.lemma,
@@ -48,7 +48,7 @@ function card(w: WordLike): Exercise {
   } as Exercise;
 }
 
-function matchPairs(ws: WordLike[], seed: string): Exercise | null {
+export function matchPairs(ws: WordLike[], seed: string): Exercise | null {
   const list = ws.slice(0, 6);
   if (list.length < 3) return null;
   const heTexts = list.map((w) => w.he[0]);
