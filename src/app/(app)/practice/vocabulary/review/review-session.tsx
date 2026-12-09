@@ -7,6 +7,8 @@ import { Badge, Button, ButtonLink, Card, EmptyState, En, Notice, ProgressBar, S
 import { postOrQueue } from "@/lib/client/offline-queue";
 import { newId } from "@/lib/client/use-active-time";
 import { speak, type Accent } from "@/lib/client/speech";
+import { sfx } from "@/lib/client/sfx";
+import { Check, X } from "lucide-react";
 
 interface ReviewCard {
   vocabulary_id: string; lemma: string; part_of_speech: string; level: string | null;
@@ -28,6 +30,7 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
   const [revealed, setRevealed] = useState(false);
   const [typed, setTyped] = useState("");
   const [result, setResult] = useState<{ correct: boolean; typo?: boolean } | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const [stats, setStats] = useState({ done: 0, correct: 0 });
   const [error, setError] = useState(false);
 
@@ -53,9 +56,18 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
   }
 
   async function rate(r: 1 | 2 | 3 | 4) { await send({ mode: "flashcard", rating: r }); next(); }
-  async function choose(choice: string) { const d = await send({ mode: "recognition", choice }); setResult({ correct: d?.correct ?? choice === card!.meanings[0]?.translations_he[0] }); setRevealed(true); }
+  async function choose(choice: string) {
+    if (picked) return;
+    setPicked(choice);
+    const c = card!;
+    const local = c.mode === "production" ? choice.toLowerCase() === c.lemma.toLowerCase() : c.meanings.some((m) => m.translations_he.includes(choice));
+    (local ? sfx.correct : sfx.wrong)();
+    const d = await send(c.mode === "production" ? { mode: "production", typed: choice } : { mode: "recognition", choice });
+    setResult({ correct: d?.correct ?? local });
+    setRevealed(true);
+  }
   async function produce() { const d = await send({ mode: "production", typed }); setResult({ correct: !!d?.correct, typo: d?.typo }); setRevealed(true); }
-  function next() { setI((x) => x + 1); setRevealed(false); setTyped(""); setResult(null); }
+  function next() { setI((x) => x + 1); setRevealed(false); setTyped(""); setResult(null); setPicked(null); window.scrollTo({ top: 0 }); }
   const say = () => card && speak(card.lemma, { accent, rate: speechRate }).catch(() => {});
 
   if (error) return <Notice tone="danger">{t.common.error}</Notice>;
@@ -108,27 +120,36 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
           </div>
         )}
 
-        {c.mode === "flashcard" && !revealed && <Button variant="secondary" onClick={() => setRevealed(true)}>{t.vocab.showAnswer}</Button>}
-
-        {c.mode === "recognition" && !revealed && (
-          <div className="grid gap-2">
-            <p className="text-sm text-muted">{t.vocab.promptEnHe}</p>
-            {options.map((o) => <Button key={o} variant="secondary" onClick={() => choose(o)} className="justify-start" lang="he">{o}</Button>)}
+        {c.options && c.options.length > 1 && c.mode !== "flashcard" ? (
+          <div className="grid gap-2.5" role="radiogroup">
+            {options.map((o) => {
+              const isRight = c.mode === "production" ? o.toLowerCase() === c.lemma.toLowerCase() : he.includes(o);
+              const isPicked = picked === o;
+              return (
+                <button key={o} type="button" role="radio" aria-checked={isPicked} disabled={!!picked} data-option onClick={() => choose(o)}
+                  {...(c.mode === "production" ? { dir: "ltr", lang: "en" } : { lang: "he" })}
+                  className={cn("min-h-14 rounded-2xl border-2 border-b-4 px-4 py-3 text-start text-[17px] font-medium transition-all select-none active:translate-y-[2px] active:border-b-2 disabled:active:translate-y-0",
+                    !picked && "border-border bg-card hover:border-accent",
+                    picked && isRight && "border-success bg-success-bg",
+                    picked && isPicked && !isRight && "border-danger bg-danger-bg",
+                    picked && !isPicked && !isRight && "border-border bg-card opacity-60")}>
+                  <span className="flex items-center justify-between gap-2">{o}
+                    {picked && isRight && <Check size={22} className="text-success shrink-0" aria-hidden />}
+                    {picked && isPicked && !isRight && <X size={22} className="text-danger shrink-0" aria-hidden />}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        )}
-
-        {c.mode === "production" && !revealed && (
-          <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) produce(); }} className="flex flex-col gap-2">
-            <input value={typed} onChange={(e) => setTyped(e.target.value)} dir="ltr" lang="en" autoFocus autoCapitalize="off" autoCorrect="off" spellCheck={false}
-              placeholder={t.player.typeAnswer} className="min-h-12 rounded-xl border-2 border-border bg-surface px-4 text-lg outline-none focus:border-primary" />
-            <Button type="submit" disabled={!typed.trim()}>{t.player.check}</Button>
-          </form>
-        )}
+        ) : c.mode === "flashcard" && !revealed ? <Button variant="secondary" onClick={() => setRevealed(true)}>{t.vocab.showAnswer}</Button> : null}
 
         {revealed && (
           <div className="flex flex-col gap-3 border-t border-border pt-4">
-            {result && <p className={cn("font-bold", result.correct ? "text-success" : "text-danger")}>{result.correct ? (result.typo ? t.player.almost : t.player.correct) : t.player.incorrect}</p>}
-            {c.mode === "production" && <En className="text-2xl font-bold">{c.lemma}</En>}
+            {result && <p data-feedback={result.correct ? "correct" : "incorrect"} className={cn("font-extrabold text-xl", result.correct ? "text-success" : "text-danger")}>{result.correct ? t.player.correct : t.vocab.wrongWillReturn}</p>}
+            {c.mode === "production" && (
+              <div className="flex items-center gap-2"><En className="text-2xl font-bold">{c.lemma}</En>
+                <button type="button" onClick={say} aria-label={t.player.listen} className="text-primary p-2"><Volume2 /></button></div>
+            )}
             <div>
               {c.meanings.map((m, k) => (
                 <div key={k} className="mb-2">

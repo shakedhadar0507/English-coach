@@ -101,6 +101,7 @@ export const en: Messages = {
     progressSaved: "Progress saved",
   },
   vocab: {
+    wrongWillReturn: "Not quite. This word will come back soon for review",
     title: "Vocabulary", library: "My words", review: "Review", dueNow: "Due now", newWords: "New words",
     flashcards: "Flashcards", showAnswer: "Show answer", again: "Again", hard: "Hard", good: "Good", easy: "Easy",
     howWell: "How well did you remember?", noDue: "No reviews due. You can learn new words.",
@@ -111,7 +112,7 @@ export const en: Messages = {
     synonyms: "Synonyms", antonyms: "Antonyms", examples: "Examples", meanings: "Meanings", related: "Related words",
     masteryNote: "A word counts as mastered only after successful production, not just recognition.",
     modes: { recognition: "Recognition", production: "Production" },
-    modeInstr: { flashcard: "Try to recall what the word means, then tap Show answer and rate yourself honestly.", recognition: "Choose the correct Hebrew meaning of the word.", production: "Type the English word that matches the meaning and the sentence." },
+    modeInstr: { flashcard: "Try to recall the meaning, then tap Show answer.", recognition: "What does the word mean? Pick the right answer out of four.", production: "How do you say it in English? Pick the right word out of four." },
     ratingHelp: "Again: we'll review it soon. Hard: recalled with effort. Good: recalled. Easy: knew it instantly. Your rating sets when the word comes back.",
     promptEnHe: "What does it mean?", promptHeEn: "How do you say it in English?", sortBy: "Sort", sort: { due: "Due date", alpha: "Alphabetical", recent: "Newest" },
     lastReviewed: "Last reviewed", nextReview: "Next review",
