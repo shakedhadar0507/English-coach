@@ -16,11 +16,16 @@ const CARD_SQL = `select v.id as vocabulary_id, v.lemma, v.part_of_speech, v.lev
   coalesce((select json_agg(json_build_object('definition_en', m.definition_en, 'translations_he', m.translations_he) order by m.sense_order) from vocabulary_meanings m where m.vocabulary_id = v.id), '[]') as meanings,
   coalesce((select json_agg(json_build_object('sentence_en', e.sentence_en, 'translation_he', e.translation_he)) from vocabulary_examples e where e.vocabulary_id = v.id), '[]') as examples`;
 
-/** Chooses a practice mode per card: production for strong cards, recognition for young cards, flashcards otherwise. */
+/**
+ * Every card is a 4-option question (the owner asked for this instead of self-rated flashcards):
+ * recognition = English word, pick the Hebrew meaning; production = Hebrew meaning, pick the English word.
+ * Strong cards are mostly asked in the harder production direction. A wrong answer grades "again",
+ * so the word comes back soon.
+ */
 function modeFor(uv: { fsrs_state: number; reps: number; stability: number }, i: number): ReviewCard["mode"] {
-  if (uv.reps === 0) return "flashcard";
+  if (uv.reps === 0) return "recognition";
   if (uv.stability >= 4 || uv.fsrs_state === 2) return i % 3 === 2 ? "recognition" : "production";
-  return i % 2 === 0 ? "recognition" : "flashcard";
+  return i % 3 === 2 ? "production" : "recognition";
 }
 
 export async function reviewQueue(userId: string, limit = 20): Promise<ReviewCard[]> {
@@ -42,7 +47,7 @@ export async function newWords(userId: string, count: number): Promise<ReviewCar
     const { rows: pendingNew } = await db.query(
       `${CARD_SQL}, uv.status, uv.fsrs_state, uv.version, uv.reps, uv.stability from user_vocabulary uv join vocabulary v on v.id = uv.vocabulary_id
        where uv.user_id = private.uid() and uv.status = 'new' order by uv.first_seen_at limit $1`, [count]);
-    if (pendingNew.length >= count) return pendingNew.map((r) => ({ ...r, mode: "flashcard" as const }));
+    if (pendingNew.length >= count) return attachOptions(db, pendingNew.map((r) => ({ ...r, mode: "recognition" as const })));
     count -= pendingNew.length;
     const { rows } = await db.query(
       `${CARD_SQL}, 'new' as status, 0 as fsrs_state, 0 as version, 0 as reps, 0 as stability
@@ -52,21 +57,35 @@ export async function newWords(userId: string, count: number): Promise<ReviewCar
     for (const r of rows) {
       await db.query("insert into user_vocabulary (user_id, vocabulary_id, status) values (private.uid(), $1, 'new') on conflict do nothing", [r.vocabulary_id]);
     }
-    return [...pendingNew, ...rows].map((r) => ({ ...r, mode: "flashcard" as const }));
+    return attachOptions(db, [...pendingNew, ...rows].map((r) => ({ ...r, mode: "recognition" as const })));
   });
 }
 
 async function attachOptions(db: Db, cards: ReviewCard[]): Promise<ReviewCard[]> {
-  const needs = cards.filter((c) => c.mode === "recognition");
-  if (!needs.length) return cards;
-  const { rows } = await db.query("select translations_he[1] as he from vocabulary_meanings where sense_order = 1 order by random() limit 60");
-  const pool = rows.map((r) => r.he as string);
+  if (!cards.length) return cards;
+  const { rows } = await db.query(
+    `select v.lemma, m.translations_he[1] as he from vocabulary v join vocabulary_meanings m on m.vocabulary_id = v.id and m.sense_order = 1
+     where v.owner_id is null order by random() limit 120`);
+  const pool = rows as { lemma: string; he: string }[];
+  let k = 0;
   return cards.map((c) => {
-    if (c.mode !== "recognition") return c;
-    const right = c.meanings[0]?.translations_he[0];
-    const distractors = pool.filter((h) => h !== right && !c.meanings.some((m) => m.translations_he.includes(h))).slice(0, 3);
-    pool.push(...pool.splice(0, 3)); // rotate so cards get different distractors
-    return { ...c, options: [right, ...distractors] };
+    const heAll = c.meanings.flatMap((m) => m.translations_he);
+    const pick = (ok: (x: { lemma: string; he: string }) => boolean) => {
+      const out: { lemma: string; he: string }[] = [];
+      for (let n = 0; n < pool.length && out.length < 3; n++) {
+        const x = pool[(k + n) % pool.length];
+        if (ok(x) && !out.some((o) => o.he === x.he || o.lemma === x.lemma)) out.push(x);
+      }
+      k += 7; // different distractors per card
+      return out;
+    };
+    if (c.mode === "production") {
+      const d = pick((x) => x.lemma.toLowerCase() !== c.lemma.toLowerCase() && !heAll.includes(x.he));
+      return { ...c, options: [c.lemma, ...d.map((x) => x.lemma)] };
+    }
+    const right = heAll[0];
+    const d = pick((x) => x.he !== right && !heAll.includes(x.he) && x.lemma.toLowerCase() !== c.lemma.toLowerCase());
+    return { ...c, mode: "recognition", options: [right, ...d.map((x) => x.he)] };
   });
 }
 

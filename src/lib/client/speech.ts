@@ -15,47 +15,67 @@ export function ttsSupported(): boolean {
 }
 
 let voicesPromise: Promise<SpeechSynthesisVoice[]> | null = null;
+let cachedVoices: SpeechSynthesisVoice[] = [];
+
 export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   if (!ttsSupported()) return Promise.resolve([]);
   if (voicesPromise) return voicesPromise;
   voicesPromise = new Promise((resolve) => {
     const have = speechSynthesis.getVoices();
-    if (have.length) return resolve(have);
-    const done = () => resolve(speechSynthesis.getVoices());
+    if (have.length) { cachedVoices = have; return resolve(have); }
+    const done = () => { cachedVoices = speechSynthesis.getVoices(); resolve(cachedVoices); };
     speechSynthesis.addEventListener("voiceschanged", done, { once: true });
     setTimeout(done, 1500);
   });
   return voicesPromise;
 }
 
+// Warm the voice list as soon as the app loads, so a tap can speak immediately.
+if (ttsSupported()) {
+  loadVoices();
+  speechSynthesis.addEventListener?.("voiceschanged", () => { cachedVoices = speechSynthesis.getVoices(); });
+}
+
 const PREFERRED = /(Samantha|Ava|Allison|Google US English|Microsoft Aria|Microsoft Jenny|Daniel|Google UK English|Serena|Karen|Microsoft Libby|Natasha)/i;
 
-export async function pickVoice(accent: Accent, speakerIndex = 0): Promise<SpeechSynthesisVoice | null> {
-  const voices = (await loadVoices()).filter((v) => v.lang?.toLowerCase().startsWith("en"));
-  if (!voices.length) return null;
+function chooseVoice(voices: SpeechSynthesisVoice[], accent: Accent, speakerIndex: number): SpeechSynthesisVoice | null {
+  const en = voices.filter((v) => v.lang?.toLowerCase().startsWith("en"));
+  if (!en.length) return null;
   const lang = LANG[accent].toLowerCase();
-  const exact = voices.filter((v) => v.lang.toLowerCase().replace("_", "-") === lang);
-  const pool = (exact.length ? exact : voices).sort((a, b) => Number(PREFERRED.test(b.name)) - Number(PREFERRED.test(a.name)) || Number(b.localService) - Number(a.localService));
+  const exact = en.filter((v) => v.lang.toLowerCase().replace("_", "-") === lang);
+  const pool = (exact.length ? exact : en).sort((a, b) => Number(PREFERRED.test(b.name)) - Number(PREFERRED.test(a.name)) || Number(b.localService) - Number(a.localService));
   return pool[speakerIndex % pool.length] ?? pool[0];
+}
+
+export async function pickVoice(accent: Accent, speakerIndex = 0): Promise<SpeechSynthesisVoice | null> {
+  return chooseVoice(await loadVoices(), accent, speakerIndex);
 }
 
 export interface SpeakOptions { accent: Accent; rate?: number; speakerIndex?: number; signal?: AbortSignal }
 
-/** Speaks text; resolves when finished (or cancelled). Rejects if TTS is unavailable. */
-export async function speak(text: string, opts: SpeakOptions): Promise<void> {
-  if (!ttsSupported()) throw new Error("tts_unsupported");
-  const voice = await pickVoice(opts.accent, opts.speakerIndex ?? 0);
-  if (!voice) throw new Error("no_english_voice");
-  return new Promise((resolve, reject) => {
-    const u = new SpeechSynthesisUtterance(text);
-    u.voice = voice;
-    u.lang = voice.lang;
-    u.rate = opts.rate ?? 1;
+/**
+ * Speaks text; resolves when finished (or cancelled). Rejects if TTS is unavailable.
+ * Everything up to speechSynthesis.speak() runs synchronously: iPhone Safari only
+ * allows speech that starts inside the tap itself, and silently drops it otherwise.
+ */
+export function speak(text: string, opts: SpeakOptions): Promise<void> {
+  if (!ttsSupported()) return Promise.reject(new Error("tts_unsupported"));
+  if (!cachedVoices.length) cachedVoices = speechSynthesis.getVoices();
+  const voice = chooseVoice(cachedVoices, opts.accent, opts.speakerIndex ?? 0);
+  const u = new SpeechSynthesisUtterance(text);
+  if (voice) u.voice = voice;
+  u.lang = voice?.lang ?? LANG[opts.accent]; // without a voice object, the OS picks its default for the language
+  u.rate = opts.rate ?? 1;
+  const done = new Promise<void>((resolve, reject) => {
     u.onend = () => resolve();
     u.onerror = (e) => (e.error === "interrupted" || e.error === "canceled" ? resolve() : reject(new Error(e.error)));
-    opts.signal?.addEventListener("abort", () => speechSynthesis.cancel(), { once: true });
-    speechSynthesis.speak(u);
   });
+  opts.signal?.addEventListener("abort", () => speechSynthesis.cancel(), { once: true });
+  // Clear anything stuck in the queue (on iPhone an auto-play outside a tap can block later speech).
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  if (speechSynthesis.paused) speechSynthesis.resume();
+  speechSynthesis.speak(u);
+  return done;
 }
 
 export function stopSpeaking() {
