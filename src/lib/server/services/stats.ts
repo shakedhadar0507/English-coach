@@ -2,6 +2,7 @@ import "server-only";
 import { withUser, type Db } from "../db";
 import { computeStreaks, isActiveDay } from "@/lib/learning/stats";
 import { userToday } from "./plan";
+import { completedDays } from "./daily";
 
 export interface DayActivity { day: string; items: number; correct: number; seconds: number }
 
@@ -30,7 +31,8 @@ export async function homeStats(userId: string) {
   return withUser(userId, async (db) => {
     const { today, timezone } = await userToday(db);
     const days = await dailyActivity(db, timezone, 400);
-    const streak = computeStreaks(days.filter((d) => isActiveDay({ items: d.items, activeSeconds: d.seconds })).map((d) => d.day), today);
+    // The streak counts only days on which all four parts of the daily practice were finished.
+    const streak = computeStreaks(await completedDays(db), today);
     const t = days.find((d) => d.day === today);
     const { rows: [v] } = await db.query("select count(*) filter (where due <= now())::int as due from user_vocabulary where user_id = private.uid() and status <> 'new'");
     return { timezone, streak, minutesToday: Math.round((t?.seconds ?? 0) / 60), itemsToday: t?.items ?? 0, dueReviews: v.due as number };

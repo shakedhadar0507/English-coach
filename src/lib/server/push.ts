@@ -74,7 +74,7 @@ export async function sendToUser(userId: string, payload: { title: string; body:
   let sent = 0;
   for (const s of subs) {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 3600 });
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 4 * 3600, urgency: "high" });
       sent++;
     } catch (e: unknown) {
       const code = (e as { statusCode?: number }).statusCode;
@@ -85,11 +85,11 @@ export async function sendToUser(userId: string, payload: { title: string; body:
 }
 
 const REMINDER = {
-  he: { title: "עוד לא תרגלת היום", body: "חמש דקות של אנגלית לפני השינה שומרות על הרצף שלך. השיעור היומי מחכה." },
+  he: { title: "התרגול היומי מחכה לך", body: "חמש מילים חדשות, כמה דקות, והרצף שלך נשמר. אם לא תסיים היום, הרצף יתאפס." },
   en: { title: "You haven't practiced today", body: "Five minutes of English before bed keeps your streak alive. Today's lesson is waiting." },
 };
 
-/** Daily reminder: once per local day, after the chosen time, only if the learner hasn't been active today. */
+/** Daily reminder: once per local day, only if today's daily practice isn't finished (the streak depends on it). */
 export async function runReminders(now = new Date()) {
   if (!(await init())) return { configured: false, checked: 0, sent: 0 };
   const due = await withOwner(async (db) => (await db.query(
@@ -97,8 +97,7 @@ export async function runReminders(now = new Date()) {
      from user_preferences p
      where p.reminder_enabled
        and exists (select 1 from push_subscriptions s where s.user_id = p.user_id)
-       and not exists (select 1 from exercise_attempts a where a.user_id = p.user_id and (a.created_at at time zone p.timezone)::date = (now() at time zone p.timezone)::date)
-       and not exists (select 1 from vocabulary_reviews r where r.user_id = p.user_id and (r.reviewed_at at time zone p.timezone)::date = (now() at time zone p.timezone)::date)`)).rows);
+       and not exists (select 1 from daily_practice d where d.user_id = p.user_id and d.day = (now() at time zone p.timezone)::date and d.completed_at is not null)`)).rows);
   let sent = 0;
   for (const u of due) {
     const key = `reminder:${u.local_day}`;

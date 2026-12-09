@@ -1,20 +1,21 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/server/session";
 import { withUser } from "@/lib/server/db";
-import { getGoals, getPreferences, getProfile } from "@/lib/server/repo/user";
+import { getProfile } from "@/lib/server/repo/user";
+import { getTopics } from "@/lib/server/services/daily";
+import { topicOptions } from "@/lib/server/services/topics";
 import { OnboardingWizard } from "./wizard";
 import { FeedbackButton } from "@/components/feedback-button";
-import { WordPopover } from "@/components/tap-text";
 
 export default async function OnboardingPage() {
   const user = await requireUser();
-  const { profile, prefs, goals } = await withUser(user.id, async (db) => ({ profile: await getProfile(db), prefs: await getPreferences(db), goals: await getGoals(db) }));
+  const profile = await withUser(user.id, getProfile);
   if (profile.onboarded_at) redirect("/");
+  const [topics, picked] = await Promise.all([topicOptions(user.id), getTopics(user.id)]);
   return (
-    <main className="mx-auto max-w-xl px-4 py-8 min-h-dvh safe-top">
+    <main className="mx-auto max-w-xl px-4 py-8 pb-28 min-h-dvh safe-top">
       <FeedbackButton />
-      <WordPopover />
-      <OnboardingWizard initial={{ locale: prefs.locale, accent: prefs.accent, minutes: prefs.daily_minutes, voiceRate: prefs.voice_rate, goals: goals.map((g) => g.goal), level: profile.current_level }} />
+      <OnboardingWizard topics={topics} initialTopics={picked} hasLevel={!!profile.current_level} />
     </main>
   );
 }

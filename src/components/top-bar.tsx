@@ -5,13 +5,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Settings } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 
-export const FOCUS_ROUTES = [/^\/lesson\//];
+export const FOCUS_ROUTES = [/^\/daily/];
 export const isFocus = (p: string) => FOCUS_ROUTES.some((r) => r.test(p));
 
 /** Parent screen for the back button when there is no in-app history to go back to. */
 function parentOf(path: string): string {
   if (path.startsWith("/practice/vocabulary/word/")) return "/practice/vocabulary";
-  if (path.startsWith("/learn/")) return "/learn";
+  if (path === "/practice/vocabulary") return "/";
+  if (path.startsWith("/reading/")) return "/reading";
+  if (path.startsWith("/practice/vocabulary/review")) return "/";
   const parts = path.split("/").filter(Boolean);
   if (parts.length <= 1) return "/";
   return "/" + parts.slice(0, -1).join("/");
@@ -38,7 +40,7 @@ export function TopBar() {
         </button>
       ) : <span />}
       <div className="ms-auto flex items-center gap-1" dir="ltr">
-        <Link href="/" className="font-extrabold text-primary text-lg tracking-tight md:hidden active:opacity-60">English Coach</Link>
+        <Link href="/" className="font-extrabold text-lg tracking-tight md:hidden active:opacity-60 bg-gradient-to-r from-primary to-blue bg-clip-text text-transparent">English Coach</Link>
         <Link href="/settings" aria-label={t.nav.settings} className="p-2 rounded-full text-muted hover:text-text hover:bg-card active:scale-90 transition-transform md:hidden"><Settings size={22} /></Link>
       </div>
     </header>
