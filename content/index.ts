@@ -18,6 +18,7 @@ import { readingCourse } from "./reading";
 import { clipsCourse, clipWordSets } from "./clips";
 import { extraExercises } from "./extras";
 import type { CourseInput } from "./schema";
+import { mergeTopicVocabulary } from "./topics";
 
 export const categories = [
   { slug: "everyday-conversations", title_en: "Everyday Conversations", title_he: "שיחות יומיומיות" },
@@ -41,7 +42,7 @@ export const levels = [
   { code: "C2", ordinal: 6, title_en: "Proficient", title_he: "שליטה מלאה", description_en: "Can understand virtually everything heard or read and express themselves with precision and nuance.", description_he: "מבין כמעט כל דבר ששומע או קורא, ומתבטא בדיוק ובדקות." },
 ] as const;
 
-const allVocabulary = [...vocabulary, ...vocabEntriesFromSets([...setsA1, ...setsA2, ...setsB1, ...setsB2, ...setsC1, ...clipWordSets])];
+const allVocabulary = mergeTopicVocabulary([...vocabulary, ...vocabEntriesFromSets([...setsA1, ...setsA2, ...setsB1, ...setsB2, ...setsC1, ...clipWordSets])]);
 const allListening = [...listening, ...placementListening];
 const handWritten: CourseInput[] = [courseA1, courseA2, courseB1, courseB2, courseC1, readingCourse].map((c) => {
   const copy = structuredClone(c);

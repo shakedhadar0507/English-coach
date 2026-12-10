@@ -7,7 +7,7 @@ export class HttpError extends Error {
 }
 
 /** Authenticated JSON route helper with zod validation and uniform errors. */
-export function route<S extends z.ZodType>(schema: S, handler: (user: SessionUser, body: z.infer<S>, req: Request) => Promise<unknown>) {
+export function route<S extends z.ZodType>(schema: S, handler: (user: SessionUser, body: z.infer<S>, req: Request) => Promise<unknown>, opts: { maxBytes?: number } = {}) {
   return async (req: Request) => {
     const user = await requireApiUser();
     if (user instanceof Response) return user;
@@ -19,7 +19,7 @@ export function route<S extends z.ZodType>(schema: S, handler: (user: SessionUse
         return Response.json({ error: "forbidden_origin" }, { status: 403 });
       }
       const text = await req.text();
-      if (text.length > 64_000) return Response.json({ error: "payload_too_large" }, { status: 413 });
+      if (text.length > (opts.maxBytes ?? 64_000)) return Response.json({ error: "payload_too_large" }, { status: 413 });
       try { raw = text ? JSON.parse(text) : {}; } catch { return Response.json({ error: "invalid_json" }, { status: 400 }); }
     } else {
       raw = Object.fromEntries(new URL(req.url).searchParams);

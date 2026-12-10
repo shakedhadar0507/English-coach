@@ -2,17 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, BookOpen, Dumbbell, Home, Mic, Settings } from "lucide-react";
+import { BookOpenText, Home, Mic, RotateCcw, Settings } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { cn } from "./ui";
 import { isFocus } from "./top-bar";
 
 const items = [
   { href: "/", key: "home", icon: Home },
-  { href: "/learn", key: "learn", icon: BookOpen },
+  { href: "/reading", key: "reading", icon: BookOpenText },
+  { href: "/practice/vocabulary/review", key: "review", icon: RotateCcw },
   { href: "/speak", key: "speak", icon: Mic },
-  { href: "/practice", key: "practice", icon: Dumbbell },
-  { href: "/progress", key: "progress", icon: BarChart3 },
 ] as const;
 
 export function AppNav() {
@@ -25,7 +24,7 @@ export function AppNav() {
     <>
       {/* Desktop side navigation */}
       <nav aria-label="Main" className="hidden md:flex fixed inset-y-0 start-0 w-60 flex-col gap-1 border-e border-border bg-card px-3 py-6">
-        <Link href="/" dir="ltr" className="px-3 pb-6 text-xl font-extrabold text-primary text-left">English Coach</Link>
+        <Link href="/" dir="ltr" className="px-3 pb-6 text-xl font-extrabold text-left bg-gradient-to-r from-primary to-blue bg-clip-text text-transparent">English Coach</Link>
         {items.map(({ href, key, icon: Icon }) => (
           <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined}
             className={cn("flex items-center gap-3 rounded-xl px-3 py-3 font-medium transition-colors",
@@ -43,7 +42,7 @@ export function AppNav() {
 
       {/* Mobile bottom navigation */}
       <nav aria-label="Main" className={cn("md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur safe-bottom", focus && "hidden")}>
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-4">
           {items.map(({ href, key, icon: Icon }) => (
             <li key={href}>
               <Link href={href} aria-current={isActive(href) ? "page" : undefined}

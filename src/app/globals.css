@@ -5,43 +5,56 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  --c-primary: #7655d6;
-  --c-primary-strong: #5f41c0;
-  --c-accent: #a58bf2;
-  --c-text: #1d2433;
-  --c-muted: #5b6375;
-  --c-surface: #f5f4fa;
+  --c-primary: #6c47ff;
+  --c-primary-strong: #5230e6;
+  --c-accent: #2f80ed;
+  --c-text: #1b1f3b;
+  --c-muted: #5b6180;
+  --c-surface: #f6f7ff;
   --c-card: #ffffff;
-  --c-border: #e4e1ef;
-  --c-success: #237f59;     /* darker than #30A875 for AA text contrast */
-  --c-success-bg: #e5f5ee;
+  --c-border: #e3e5f5;
+  --c-success: #15803d;     /* AA text contrast on white */
+  --c-success-bg: #e3f8ea;
   --c-danger: #c2410c;
   --c-danger-bg: #fdeee6;
   --c-warning: #a16207;
   --c-warning-bg: #fdf5df;
-  --c-primary-bg: #efeafc;
+  --c-primary-bg: #efeaff;
   --c-on-primary: #ffffff;
-  --c-success-brand: #30a875;
+  --c-success-brand: #22c55e;
+  --c-blue: #2f6fed;
+  --c-blue-bg: #e7f0ff;
+  --c-teal: #0e9f8f;
+  --c-teal-bg: #defaf5;
+  --c-hero-from: #6c47ff;
+  --c-hero-to: #2f80ed;
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --c-primary: #a58bf2;
-  --c-primary-strong: #c0aefa;
-  --c-accent: #7655d6;
-  --c-text: #eceaf5;
-  --c-muted: #a7a3b8;
-  --c-surface: #12111a;
-  --c-card: #1c1a27;
-  --c-border: #2e2b3d;
-  --c-success: #5fd3a0;
-  --c-success-bg: #12301f;
+  --c-primary: #a48dff;
+  --c-primary-strong: #c3b5ff;
+  --c-accent: #60a5fa;
+  --c-text: #eceefe;
+  --c-muted: #a3a8c6;
+  --c-surface: #0f1123;
+  --c-card: #181b33;
+  --c-border: #2a2e4d;
+  --c-success: #4ade80;
+  --c-success-bg: #10301e;
   --c-danger: #fb923c;
   --c-danger-bg: #3a1d10;
   --c-warning: #facc15;
   --c-warning-bg: #352b0a;
-  --c-primary-bg: #2a2342;
-  --c-on-primary: #14111f;
+  --c-primary-bg: #272352;
+  --c-on-primary: #120f2a;
+  --c-success-brand: #22c55e;
+  --c-blue: #7ab0ff;
+  --c-blue-bg: #16264a;
+  --c-teal: #4fd8c6;
+  --c-teal-bg: #0f3330;
+  --c-hero-from: #5a3ae0;
+  --c-hero-to: #2463c9;
   color-scheme: dark;
 }
 
@@ -63,6 +76,10 @@
   --color-danger-bg: var(--c-danger-bg);
   --color-warning: var(--c-warning);
   --color-warning-bg: var(--c-warning-bg);
+  --color-blue: var(--c-blue);
+  --color-blue-bg: var(--c-blue-bg);
+  --color-teal: var(--c-teal);
+  --color-teal-bg: var(--c-teal-bg);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Hebrew", "Arial Hebrew", Arial, sans-serif;
   --radius-card: 1.25rem;
 }
@@ -129,3 +146,9 @@ body {
 /* Every interactive card-like link gives visible feedback when pressed. */
 a.press, button.press { transition: transform 80ms ease, background-color 120ms ease; }
 a.press:active, button.press:active { transform: scale(0.98); }
+
+/* Purple-to-blue hero surfaces (home card, completion screen). */
+.hero-gradient {
+  background: linear-gradient(135deg, var(--c-hero-from), var(--c-hero-to));
+  color: #fff;
+}

@@ -134,26 +134,12 @@ export function SettingsForm({ prefs: p0, goals: g0, level, levelSource, email, 
           {seg(prefs.theme, ["system", "light", "dark"] as const, (o) => t.settings.themes[o], (o) => save({ theme: o }))}</div>
       </Card>
 
-      <Card className="flex flex-col gap-5">
-        <div className={row}>
-          <span className="font-semibold">{t.settings.level}</span>
-          <div className="flex items-center gap-2">
-            <Badge tone="primary"><span dir="ltr">{level ?? "—"}</span></Badge>
-            {levelSource && <span className="text-sm text-muted">{t.settings.levelSource[levelSource as keyof typeof t.settings.levelSource]}</span>}
-            <Link href="/placement" className="ms-auto text-sm text-primary font-medium">{t.placement.retake}</Link>
-          </div>
+      <Card className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-semibold">{t.topics.title}</span>
+          <Link href="/topics" className="text-sm text-primary font-bold" data-settings-topics>{t.topics.edit}</Link>
         </div>
-        <div className={row}><span className="font-semibold">{t.settings.goals}</span>
-          <div className="flex flex-wrap gap-2">
-            {GOALS.map((g) => (
-              <button key={g} type="button" aria-pressed={goals.includes(g)} onClick={() => saveGoals(goals.includes(g) ? goals.filter((x) => x !== g) : [...goals, g])}
-                className={`rounded-full px-3 py-1.5 text-sm border ${goals.includes(g) ? "bg-primary text-on-primary border-primary" : "border-border bg-surface"}`}>{t.goals[g]}</button>
-            ))}
-          </div></div>
-        <label className={row}><span className="font-semibold">{t.settings.dailyMinutes}: <span className="tabular-nums">{prefs.daily_minutes}</span></span>
-          <input type="range" min={5} max={90} step={5} value={prefs.daily_minutes} onChange={(e) => save({ daily_minutes: Number(e.target.value) }, 500)} /></label>
-        <label className={row}><span className="font-semibold">{t.settings.vocabPerDay}: <span className="tabular-nums">{prefs.vocab_new_per_day}</span></span>
-          <input type="range" min={0} max={30} step={1} value={prefs.vocab_new_per_day} onChange={(e) => save({ vocab_new_per_day: Number(e.target.value) }, 500)} /></label>
+        <p className="text-sm text-muted">{t.topics.subtitle}</p>
       </Card>
 
       <Card className="flex flex-col gap-5">

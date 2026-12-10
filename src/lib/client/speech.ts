@@ -51,7 +51,13 @@ export async function pickVoice(accent: Accent, speakerIndex = 0): Promise<Speec
   return chooseVoice(await loadVoices(), accent, speakerIndex);
 }
 
-export interface SpeakOptions { accent: Accent; rate?: number; speakerIndex?: number; signal?: AbortSignal }
+export interface SpeakOptions { accent: Accent; rate?: number; speakerIndex?: number; signal?: AbortSignal; lang?: "en" | "he" }
+
+const HE = /(Carmit|Hebrew|עברית)/i;
+function chooseHebrewVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  const he = voices.filter((v) => /^(he|iw)/i.test(v.lang ?? ""));
+  return he.sort((a, b) => Number(HE.test(b.name)) - Number(HE.test(a.name)) || Number(b.localService) - Number(a.localService))[0] ?? null;
+}
 
 /**
  * Speaks text; resolves when finished (or cancelled). Rejects if TTS is unavailable.
@@ -61,10 +67,11 @@ export interface SpeakOptions { accent: Accent; rate?: number; speakerIndex?: nu
 export function speak(text: string, opts: SpeakOptions): Promise<void> {
   if (!ttsSupported()) return Promise.reject(new Error("tts_unsupported"));
   if (!cachedVoices.length) cachedVoices = speechSynthesis.getVoices();
-  const voice = chooseVoice(cachedVoices, opts.accent, opts.speakerIndex ?? 0);
+  const hebrew = opts.lang === "he";
+  const voice = hebrew ? chooseHebrewVoice(cachedVoices) : chooseVoice(cachedVoices, opts.accent, opts.speakerIndex ?? 0);
   const u = new SpeechSynthesisUtterance(text);
   if (voice) u.voice = voice;
-  u.lang = voice?.lang ?? LANG[opts.accent]; // without a voice object, the OS picks its default for the language
+  u.lang = voice?.lang ?? (hebrew ? "he-IL" : LANG[opts.accent]); // without a voice object, the OS picks its default for the language
   u.rate = opts.rate ?? 1;
   const done = new Promise<void>((resolve, reject) => {
     u.onend = () => resolve();
