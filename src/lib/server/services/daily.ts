@@ -3,10 +3,13 @@ import { withUser, type Db } from "../db";
 import { HttpError } from "../http";
 import { userToday } from "./plan";
 import { TOPIC_SLUGS, topicTag } from "../../../../content/topics/meta";
+import { speakableHebrew } from "./hebrew-voice";
 
 export const STAGES = ["choice", "listen", "write", "speak"] as const;
 export type Stage = (typeof STAGES)[number];
 export const WORDS_PER_DAY = 5;
+/** At most as many topics as daily words, so every chosen topic can appear in a day. */
+export const MAX_TOPICS = 5;
 
 export interface DailyWord {
   id: string; lemma: string; pos: string; he: string[]; example: string | null; topic: string | null;
@@ -14,6 +17,8 @@ export interface DailyWord {
   alsoEn: string[];
   /** Three wrong options for each direction, from the same topics where possible. */
   wrongEn: string[]; wrongHe: string[];
+  /** he[0] with vowel marks when available, for the device voice. */
+  heSpeak?: string;
 }
 
 export interface DailyState {
@@ -31,35 +36,45 @@ export async function getTopics(userId: string): Promise<string[]> {
 export async function setTopics(userId: string, topics: string[]) {
   const clean = [...new Set(topics)].filter((t) => TOPIC_SLUGS.includes(t));
   if (!clean.length) throw new HttpError(400, "pick_at_least_one_topic");
+  if (clean.length > MAX_TOPICS) throw new HttpError(400, "too_many_topics");
   await withUser(userId, (db) => db.query("update user_preferences set topics = $1 where user_id = private.uid()", [clean]));
   return clean;
 }
 
 const firstTopic = (tags: string[], topics: string[]) => topics.find((t) => tags.includes(topicTag(t))) ?? tags.find((t) => t.startsWith("t:"))?.slice(2) ?? null;
 
-/** Picks today's new words: words from the chosen topics the learner hasn't met, spread across topics, stable for the day. */
+/**
+ * Picks today's new words: words from the chosen topics the learner hasn't met, spread across topics, stable for the day.
+ * In a topic where the learner chose words, only those are used until they run out; then the rest of the topic.
+ */
 async function pickWords(db: Db, topics: string[], day: string): Promise<string[]> {
   const tags = topics.map(topicTag);
   const { rows } = await db.query(
-    `select v.id, v.tags from vocabulary v
+    `select v.id, v.tags, exists (select 1 from user_word_picks p where p.user_id = private.uid() and p.vocabulary_id = v.id) as picked
+     from vocabulary v
      where v.owner_id is null and v.tags && $1::text[]
        and not exists (select 1 from user_vocabulary uv where uv.user_id = private.uid() and uv.vocabulary_id = v.id)
        and not exists (select 1 from daily_practice d where d.user_id = private.uid() and v.id = any(d.words))
-     order by md5(v.id::text || $2) limit 400`, [tags, day]);
+     order by md5(v.id::text || $2) limit 2000`, [tags, day]);
   // Round-robin across topics so five words come from several topics, not one.
   const byTopic = new Map<string, string[]>();
+  const pickedIn = new Map<string, string[]>();
   for (const r of rows) {
     const t = firstTopic(r.tags, topics) ?? "other";
     byTopic.set(t, [...(byTopic.get(t) ?? []), r.id]);
+    if (r.picked) for (const tp of topics) if (r.tags.includes(topicTag(tp))) pickedIn.set(tp, [...(pickedIn.get(tp) ?? []), r.id]);
   }
+  for (const [t, ids] of pickedIn) byTopic.set(t, ids);
   const order = topics.filter((t) => byTopic.has(t)).sort((a, b) => (md5ish(a + day) - md5ish(b + day)));
   const picked: string[] = [];
   for (let round = 0; picked.length < WORDS_PER_DAY && round < WORDS_PER_DAY; round++) {
     for (const t of order) {
       const id = byTopic.get(t)?.[round];
-      if (id && picked.length < WORDS_PER_DAY) picked.push(id);
+      if (id && picked.length < WORDS_PER_DAY && !picked.includes(id)) picked.push(id);
     }
   }
+  // Few chosen words left: top up from the rest of the chosen topics.
+  for (const r of rows) if (picked.length < WORDS_PER_DAY && !picked.includes(r.id)) picked.push(r.id);
   return picked;
 }
 
@@ -103,6 +118,14 @@ async function loadWords(db: Db, ids: string[], topics: string[]): Promise<Daily
 
 /** Today's practice; creates it (and picks the words) on first open. Returns words: [] when no topics are chosen yet. */
 export async function getDaily(userId: string): Promise<DailyState> {
+  const state = await loadDaily(userId);
+  // Outside the transaction: may call the network once for new words.
+  const voice = await speakableHebrew(state.words.map((w) => w.he[0]).filter(Boolean));
+  for (const w of state.words) { const v = voice.get(w.he[0]); if (v) w.heSpeak = v; }
+  return state;
+}
+
+async function loadDaily(userId: string): Promise<DailyState> {
   return withUser(userId, async (db) => {
     const { today } = await userToday(db);
     const { rows: [pref] } = await db.query("select topics from user_preferences where user_id = private.uid()");

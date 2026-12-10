@@ -41,6 +41,8 @@ async function runStage(page: Page, words: DailyWord[], stage: string) {
     expect(word, `word for ${stage}`).toBeTruthy();
     const answer = wantEn ? word!.lemma : word!.he[0];
     const wrongOnPurpose = first && stage !== "speak";
+    // Speaking: the first answer is "misheard"; the learner marks it as right.
+    const misheard = first && stage === "speak";
     first = false;
     if (stage === "choice" || stage === "listen") {
       if (wrongOnPurpose) await page.locator(`[data-option]:not([data-option="${answer}"])`).first().click();
@@ -49,11 +51,16 @@ async function runStage(page: Page, words: DailyWord[], stage: string) {
       await page.locator("[data-answer-input]").fill(wrongOnPurpose ? "zzz" : (wantEn ? answer.toUpperCase() + " " : answer));
       await page.locator("[data-check]").click();
     } else {
-      await page.evaluate((a) => { (window as unknown as { __say: string }).__say = a; }, answer);
+      // Dictation adds punctuation and invisible direction marks; those must not count against the learner.
+      await page.evaluate((a) => { (window as unknown as { __say: string }).__say = a; }, misheard ? "zzz qqq" : "\u200F" + answer + "!");
       await page.locator("[data-mic]").click();
     }
     const fb = page.locator("[data-feedback]");
     await expect(fb).toBeVisible();
+    if (misheard) {
+      await expect(fb).toHaveAttribute("data-feedback", "wrong");
+      await page.locator("[data-override]").click();
+    }
     await expect(fb).toHaveAttribute("data-feedback", wrongOnPurpose ? "wrong" : "correct");
     if (wrongOnPurpose) await expect(fb.locator("[data-correct-answer]")).toContainText(answer);
     await page.locator("[data-next]").click();
@@ -108,8 +115,8 @@ test.describe.serial("English Coach", () => {
     await expect(page.getByRole("heading", { name: /נעים להכיר|Nice to meet you/ })).toBeVisible();
     await page.locator("[data-onboarding-start]").click();
     await expect(page.locator("[data-topic]")).toHaveCount(20);
-    // Every topic offers at least 50 words.
-    for (const txt of await page.locator("[data-topic]").allInnerTexts()) expect(Number(txt.match(/(\d+)\s*(מילים|words)/)?.[1])).toBeGreaterThanOrEqual(50);
+    // Every topic offers at least 150 words.
+    for (const txt of await page.locator("[data-topic]").allInnerTexts()) expect(Number(txt.match(/(\d+)\s*(מילים|words)/)?.[1])).toBeGreaterThanOrEqual(150);
     await page.locator("[data-save-topics]").click();
     await expect(page.getByText(/לפחות נושא אחד|at least one topic/)).toBeVisible();
     for (const slug of ["entrepreneurship", "sales", "investing"]) await page.locator(`[data-topic=${slug}]`).click();
@@ -181,16 +188,33 @@ test.describe.serial("English Coach", () => {
     await expect(page.locator("[data-streak]")).toHaveAttribute("data-streak", "1");
   });
 
-  test("changing topics from settings", async () => {
+  test("changing topics: up to five, then choosing words in each new topic", async () => {
     const page = shared;
     await page.goto("/settings");
     await page.locator("[data-settings-topics]").click();
     await page.waitForURL("/topics");
     await expect(page.locator("[data-topic=sales]")).toHaveAttribute("aria-pressed", "true");
     await page.locator("[data-topic=travel]").click();
+    await page.locator("[data-topic=food]").click();
+    // A sixth topic is refused.
+    await page.locator("[data-topic=family]").click();
+    await expect(page.locator("[data-topic=family]")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByText(/עד 5 נושאים|up to 5 topics/)).toBeVisible();
+    expect((await page.request.post("/api/topics", { data: { topics: ["sales", "travel", "food", "family", "investing", "entrepreneurship"] } })).status()).toBe(400);
     await page.locator("[data-save-topics]").click();
+    // New topics open their word lists one after another.
+    await page.waitForURL(/\/topics\/travel\?then=food/);
+    await page.locator("[data-word]:not([disabled])").nth(0).click();
+    await page.locator("[data-word]:not([disabled])").nth(1).click();
+    await expect(page.locator("[data-picked-count]")).toHaveAttribute("data-picked-count", "2");
+    await page.locator("[data-save-words]").click();
+    await page.waitForURL(/\/topics\/food$/);
+    await page.locator("[data-save-words]").click();
     await page.waitForURL("/");
     await expect(page.getByText(/טיולים ונסיעות עסקים|Travel & business trips/)).toBeVisible();
+    // The topics page shows how many words were chosen.
+    await page.goto("/topics");
+    await expect(page.locator("[data-topic-words=travel]")).toContainText(/2/);
   });
 
   test("daily reminder cron endpoint runs and is idempotent", async ({ request }) => {

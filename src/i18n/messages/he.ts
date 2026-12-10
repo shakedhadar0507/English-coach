@@ -56,7 +56,7 @@ export const he = {
     streakNote: "הרצף נשמר רק כשמסיימים את כל ארבעת השלבים.", chooseTopics: "בחר נושאים כדי להתחיל", noWords: "סיימת את כל המילים בנושאים שבחרת. הוסף נושאים כדי להמשיך.",
     pickEn: "בחר את התרגום באנגלית", pickHe: "בחר את התרגום בעברית", tapToHear: "לחץ כדי לשמוע", hearAgain: "שמע שוב",
     typeEn: "כתוב את המילה באנגלית", typeHe: "כתוב את התרגום בעברית", sayEn: "אמור את המילה באנגלית", sayHe: "אמור את התרגום בעברית",
-    check: "בדיקה", correct: "נכון!", wrong: "לא נכון", correctAnswer: "התשובה הנכונה:", youSaid: "שמעתי:", next: "הבא",
+    check: "בדיקה", correct: "נכון!", wrong: "לא נכון", correctAnswer: "התשובה הנכונה:", iWasRight: "אמרתי נכון, המערכת לא זיהתה", overridden: "סומן כנכון.", youSaid: "שמעתי:", next: "הבא",
     tapMic: "לחץ על המיקרופון ודבר", listening: "מקשיב…", processing: "מזהה…", tryAgain: "נסה שוב", skipWord: "דלג על המילה",
     micDenied: "אין גישה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן.", noSpeech: "לא שמעתי כלום. נסה שוב, קרוב יותר למיקרופון.", speechUnavailable: "זיהוי דיבור לא זמין במכשיר הזה.",
     willReturn: "השאלה תחזור בסוף השלב.", stageDone: "השלב הושלם", backHome: "חזרה לדף הבית", progressLabel: "התקדמות בשלב",
@@ -65,7 +65,7 @@ export const he = {
   },
   topics: {
     title: "בחירת נושאים", subtitle: "המילים היומיות יגיעו מעורבבות מהנושאים שתבחר.", save: "שמירה", saved: "הנושאים נשמרו", minOne: "בחר לפחות נושא אחד",
-    edit: "שינוי נושאים", selected: "{n} נושאים נבחרו", words: "{n} מילים",
+    edit: "שינוי נושאים", selected: "{n}/{max} נושאים נבחרו", maxReached: "אפשר לבחור עד {n} נושאים. הסר נושא כדי להוסיף אחר.", pickWords: "בחירת מילים", wordsTitle: "המילים בנושא", wordsSubtitle: "סמן את המילים שאתה רוצה ללמוד. התרגול היומי ייקח קודם מהן. בלי סימון, המילים ייבחרו מכל הנושא.", learned: "נלמדה", selectAll: "סמן הכל", clearAll: "נקה", saveWords: "שמירה", saveNext: "שמירה והמשך לנושא הבא", pickedCount: "{n} מילים מסומנות", yourTopics: "המילים בנושאים שלך", anyWord: "כל המילים", words: "{n} מילים",
   },
   bonus: {
     title: "קטעי קריאה", subtitle: "תרגול בונוס. לא חובה ולא משפיע על הרצף.", read: "קרא", done: "הושלם", questions: "שאלות",

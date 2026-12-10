@@ -4,6 +4,10 @@ import { WORDS_1 } from "./words-1";
 import { WORDS_2 } from "./words-2";
 import { WORDS_3 } from "./words-3";
 import { WORDS_4 } from "./words-4";
+import { WORDS_5 } from "./words-5";
+import { WORDS_6 } from "./words-6";
+import { WORDS_7 } from "./words-7";
+import { WORDS_8 } from "./words-8";
 
 export { TOPICS, TOPIC_SLUGS, topicTag } from "./meta";
 
@@ -13,18 +17,24 @@ const POS = {
 
 export interface TopicWord { topic: string; lemma: string; pos: VocabInput["pos"]; he: string[]; example: string }
 
-const RAW: Record<string, string> = { ...WORDS_1, ...WORDS_2, ...WORDS_3, ...WORDS_4 };
+// Each topic's list can be split across several files; the parts are joined in order.
+const PARTS = [WORDS_1, WORDS_2, WORDS_3, WORDS_4, WORDS_5, WORDS_6, WORDS_7, WORDS_8];
+const RAW: Record<string, string> = {};
+for (const part of PARTS) for (const [slug, block] of Object.entries(part)) RAW[slug] = (RAW[slug] ?? "") + "\n" + block;
 
 /** Parses the compact topic lists. Throws on a malformed line so a typo fails the build, not the app. */
 export function parseTopicWords(): TopicWord[] {
   const out: TopicWord[] = [];
   for (const t of TOPICS) {
+    const seen = new Set<string>();
     const block = RAW[t.slug];
     if (!block) throw new Error(`topic ${t.slug} has no word list`);
     for (const [i, line] of block.split("\n").map((l) => l.trim()).filter(Boolean).entries()) {
       const parts = line.split("|").map((p) => p.trim());
       const pos = POS[parts[1] as keyof typeof POS];
       if (parts.length !== 4 || !parts[0] || !pos || !parts[2] || parts[3].length < 3) throw new Error(`bad word line ${t.slug}:${i + 1}: ${line}`);
+      if (seen.has(parts[0].toLowerCase())) continue; // listed twice in the same topic
+      seen.add(parts[0].toLowerCase());
       out.push({ topic: t.slug, lemma: parts[0], pos, he: parts[2].split("/").map((h) => h.trim()).filter(Boolean), example: parts[3] });
     }
   }
