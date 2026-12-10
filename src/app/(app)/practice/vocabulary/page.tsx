@@ -37,7 +37,7 @@ export default async function VocabularyPage({ searchParams }: PageProps<"/pract
 
       <form className="flex gap-2 mb-3" action="/practice/vocabulary">
         <input name="q" defaultValue={f.q} placeholder={t.common.search} aria-label={t.common.search}
-          className="flex-1 min-h-11 rounded-xl border border-border bg-card px-4 outline-none focus:border-primary" />
+          className="flex-1 min-w-0 min-h-11 rounded-xl border border-border bg-card px-4 outline-none focus:border-primary" />
         {f.filter !== "all" && <input type="hidden" name="filter" value={f.filter} />}
         <select name="sort" defaultValue={f.sort} aria-label={t.vocab.sortBy} className="rounded-xl border border-border bg-card px-3">
           <option value="due">{t.vocab.sort.due}</option><option value="alpha">{t.vocab.sort.alpha}</option><option value="recent">{t.vocab.sort.recent}</option>

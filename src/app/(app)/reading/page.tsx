@@ -35,8 +35,8 @@ export default async function ReadingListPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={t.bonus.title} subtitle={t.bonus.subtitle} />
-      {mine.length > 0 && <section className="flex flex-col gap-2"><h2 className="font-bold">{t.bonus.yourTopics}</h2><ul className="grid gap-2.5">{mine.map(item)}</ul></section>}
-      <section className="flex flex-col gap-2"><h2 className="font-bold">{t.bonus.otherTopics}</h2><ul className="grid gap-2.5">{others.map(item)}</ul></section>
+      {mine.length > 0 && <section className="flex flex-col gap-2"><h2 className="font-bold">{t.bonus.yourTopics}</h2><ul className="grid grid-cols-1 gap-2.5">{mine.map(item)}</ul></section>}
+      <section className="flex flex-col gap-2"><h2 className="font-bold">{t.bonus.otherTopics}</h2><ul className="grid grid-cols-1 gap-2.5">{others.map(item)}</ul></section>
     </div>
   );
 }
