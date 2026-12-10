@@ -98,7 +98,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="grid gap-3">
+      <section className="grid grid-cols-1 gap-3">
         <HomeLink href="/reading" icon={<BookOpenText size={22} />} tone="text-blue bg-blue-bg" title={t.daily.bonusTitle}
           desc={readingsDone ? `${t.bonus.done}: ${readingsDone}` : t.daily.bonusDesc} chevron={<Chevron size={20} />} badge={myReadings.length ? String(myReadings.length) : undefined} />
         <HomeLink href="/practice/vocabulary/review" icon={<RotateCcw size={22} />} tone="text-primary bg-primary-bg" title={t.daily.review}
