@@ -32,20 +32,28 @@ export function recognizeOnce(lang: "en" | "he", maxMs = 7000): Listening {
   const rec = new Ctor();
   rec.lang = lang === "he" ? "he-IL" : "en-US";
   rec.continuous = false;
-  rec.interimResults = false;
+  // Interim results are kept as a fallback: iPhone sometimes ends a short word without a final result.
+  rec.interimResults = true;
   rec.maxAlternatives = 5;
-  const alts: string[] = [];
+  let alts: string[] = [];
+  let interim: string[] = [];
   const result = new Promise<string[]>((resolve, reject) => {
     const timer = setTimeout(() => rec.stop(), maxMs);
     rec.onresult = (e) => {
-      for (let i = 0; i < e.results.length; i++) for (let j = 0; j < e.results[i].length; j++) alts.push(e.results[i][j].transcript);
+      const finals: string[] = [], partial: string[] = [];
+      for (let i = 0; i < e.results.length; i++) {
+        const r = e.results[i];
+        for (let j = 0; j < r.length; j++) (r.isFinal ? finals : partial).push(r[j].transcript);
+      }
+      if (finals.length) alts = finals;
+      if (partial.length) interim = partial;
     };
     rec.onerror = (e) => {
       if (e.error === "no-speech" || e.error === "aborted") return;
       clearTimeout(timer);
       reject(new Error(e.error === "not-allowed" || e.error === "service-not-allowed" ? "mic_denied" : e.error));
     };
-    rec.onend = () => { clearTimeout(timer); resolve(alts); };
+    rec.onend = () => { clearTimeout(timer); resolve([...new Set([...alts, ...interim].map((t) => t.trim()).filter(Boolean))]); };
   });
   rec.start();
   return { stop: () => rec.stop(), result };

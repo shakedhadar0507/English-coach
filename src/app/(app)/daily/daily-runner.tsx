@@ -17,7 +17,7 @@ type Dir = "he2en" | "en2he";
 
 export interface Word {
   id: string; lemma: string; pos: string; he: string[]; example: string | null; topic: string | null;
-  alsoEn: string[]; wrongEn: string[]; wrongHe: string[];
+  alsoEn: string[]; wrongEn: string[]; wrongHe: string[]; heSpeak?: string;
 }
 interface Q { key: string; word: Word; dir: Dir; options: string[]; tries: number }
 
@@ -118,18 +118,29 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
   const initial = useMemo(() => buildQueue(words), [words]);
   const [queue, setQueue] = useState<Q[]>(initial);
   const [answered, setAnswered] = useState(0);
-  const [result, setResult] = useState<null | { ok: boolean; picked?: string; heard?: string }>(null);
+  const [result, setResult] = useState<null | { ok: boolean; picked?: string; heard?: string; marked?: boolean; overridden?: boolean }>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   const wrong = useRef(new Set<string>());
   const q = queue[0];
   const total = initial.length;
 
-  const say = (text: string, lang: "en" | "he") => { speak(text, { accent, rate, lang }).catch(() => {}); };
+  // Single words are played a little slower than the learner's normal speed, so every sound is clear.
+  const wordRate = Math.max(0.5, rate * 0.8);
+  const say = (text: string, lang: "en" | "he") => { speak(text, { accent, rate: wordRate, lang }).catch(() => {}); };
 
   function finishQuestion(ok: boolean, extra: { picked?: string; heard?: string } = {}) {
-    setResult({ ok, ...extra });
+    const marked = !ok && !wrong.current.has(q.word.id);
+    setResult({ ok, ...extra, marked });
     if (ok) sfx.correct(); else { sfx.wrong(); wrong.current.add(q.word.id); }
+  }
+
+  /** The recognizer can mishear a correct answer; the learner can say so and move on. */
+  function overrideCorrect() {
+    if (!result || result.ok) return;
+    if (result.marked) wrong.current.delete(q.word.id);
+    setResult({ ...result, ok: true, overridden: true });
+    sfx.correct();
   }
 
   async function next() {
@@ -154,6 +165,7 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
   const ans = answerOf(q);
   const promptText = q.dir === "he2en" ? q.word.he[0] : q.word.lemma;
   const promptLang: "en" | "he" = q.dir === "he2en" ? "he" : "en";
+  const promptVoice = promptLang === "he" ? q.word.heSpeak ?? promptText : promptText;
   const st = STAGE_STYLE[stage];
 
   return (
@@ -174,7 +186,7 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
       </p>
 
       {stage === "listen" ? (
-        <ListenPrompt key={"p" + q.key + q.tries} text={promptText} lang={promptLang} reveal={!!result} onPlay={() => say(promptText, promptLang)} />
+        <ListenPrompt key={"p" + q.key + q.tries} text={promptText} lang={promptLang} reveal={!!result} onPlay={() => say(promptVoice, promptLang)} />
       ) : (
         <div className="rounded-3xl bg-card border border-border p-6 text-center flex flex-col items-center gap-2" data-prompt>
           <span className="text-3xl font-extrabold" dir={promptLang === "he" ? "rtl" : "ltr"} lang={promptLang}>{promptText}</span>
@@ -213,9 +225,13 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
                 <p className="text-sm mt-1"><span dir="ltr" lang="en" className="font-bold">{q.word.lemma}</span> · <span dir="rtl">{q.word.he.slice(0, 2).join(" / ")}</span></p>
                 {q.word.example && <p className="text-sm text-muted" dir="ltr" lang="en">{q.word.example}</p>}
                 {!result.ok && stage !== "speak" && <p className="text-xs text-muted mt-1">{t.daily.willReturn}</p>}
+                {result.overridden && <p className="text-xs text-muted mt-1">{t.daily.overridden}</p>}
               </div>
               <button type="button" onClick={() => say(q.word.lemma, "en")} className="p-2 rounded-full bg-card text-primary shrink-0" aria-label={t.daily.hearAgain}><Volume2 size={20} /></button>
             </div>
+            {!result.ok && stage === "speak" && result.heard && (
+              <Button block variant="secondary" onClick={overrideCorrect} data-override>{t.daily.iWasRight}</Button>
+            )}
             <Button block variant={result.ok ? "success" : "danger"} onClick={next} disabled={saving} data-next>{saving ? t.common.loading : t.daily.next}</Button>
           </div>
         </div>

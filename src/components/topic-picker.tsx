@@ -6,14 +6,21 @@ import { useI18n } from "@/i18n/client";
 import { Button, Notice, cn } from "@/components/ui";
 
 export interface TopicOption { slug: string; he: string; en: string; emoji: string; count: number }
+/** Same limit as the server: no more topics than daily words. */
+export const MAX_TOPICS = 5;
 
-/** Multi-select grid of the 20 topics. Saves to /api/topics and calls onSaved. */
+/** Multi-select grid of the 20 topics (up to 5). Saves to /api/topics and calls onSaved. */
 export function TopicPicker({ topics, initial, onSaved, cta }: { topics: TopicOption[]; initial: string[]; onSaved: (picked: string[]) => void; cta?: string }) {
   const { t, locale } = useI18n();
   const [picked, setPicked] = useState<string[]>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const toggle = (s: string) => setPicked((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));
+  const full = picked.length >= MAX_TOPICS;
+  const toggle = (s: string) => {
+    if (picked.includes(s)) { setPicked(picked.filter((x) => x !== s)); setError(null); return; }
+    if (full) { setError(t.topics.maxReached.replace("{n}", String(MAX_TOPICS))); return; }
+    setPicked([...picked, s]); setError(null);
+  };
 
   async function save() {
     if (!picked.length) { setError(t.topics.minOne); return; }
@@ -27,7 +34,7 @@ export function TopicPicker({ topics, initial, onSaved, cta }: { topics: TopicOp
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm font-semibold text-primary" aria-live="polite">{t.topics.selected.replace("{n}", String(picked.length))}</p>
+      <p className="text-sm font-semibold text-primary" aria-live="polite">{t.topics.selected.replace("{n}", String(picked.length)).replace("{max}", String(MAX_TOPICS))}</p>
       <ul className="grid grid-cols-2 gap-2.5">
         {topics.map((tp) => {
           const on = picked.includes(tp.slug);
@@ -35,7 +42,7 @@ export function TopicPicker({ topics, initial, onSaved, cta }: { topics: TopicOp
             <li key={tp.slug}>
               <button type="button" onClick={() => toggle(tp.slug)} aria-pressed={on} data-topic={tp.slug}
                 className={cn("relative w-full h-full min-h-20 rounded-2xl border-2 p-3 text-start transition-all active:scale-[0.97]",
-                  on ? "border-primary bg-primary-bg shadow-[0_3px_0_var(--c-primary)]" : "border-border bg-card hover:border-primary/60")}>
+                  on ? "border-primary bg-primary-bg shadow-[0_3px_0_var(--c-primary)]" : cn("border-border bg-card hover:border-primary/60", full && "opacity-50"))}>
                 <span className="text-2xl leading-none" aria-hidden>{tp.emoji}</span>
                 <span className="block mt-1.5 font-bold text-sm leading-snug">{locale === "he" ? tp.he : tp.en}</span>
                 <span className="block text-xs text-muted mt-0.5">{t.topics.words.replace("{n}", String(tp.count))}</span>

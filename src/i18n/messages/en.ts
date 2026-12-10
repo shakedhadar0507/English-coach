@@ -54,7 +54,7 @@ export const en: Messages = {
     streakNote: "The streak counts only when all four steps are finished.", chooseTopics: "Choose topics to start", noWords: "You've finished every word in your topics. Add topics to continue.",
     pickEn: "Choose the English translation", pickHe: "Choose the Hebrew translation", tapToHear: "Tap to listen", hearAgain: "Listen again",
     typeEn: "Type the word in English", typeHe: "Type the Hebrew translation", sayEn: "Say the word in English", sayHe: "Say the Hebrew translation",
-    check: "Check", correct: "Correct!", wrong: "Not quite", correctAnswer: "Correct answer:", youSaid: "I heard:", next: "Next",
+    check: "Check", correct: "Correct!", wrong: "Not quite", correctAnswer: "Correct answer:", iWasRight: "I said it right, it misheard me", overridden: "Marked as correct.", youSaid: "I heard:", next: "Next",
     tapMic: "Tap the microphone and speak", listening: "Listening…", processing: "Recognizing…", tryAgain: "Try again", skipWord: "Skip this word",
     micDenied: "No microphone access. You can allow it in the browser settings.", noSpeech: "I didn't hear anything. Try again, closer to the microphone.", speechUnavailable: "Speech recognition isn't available on this device.",
     willReturn: "This question will come back at the end of the step.", stageDone: "Step complete", backHome: "Back to home", progressLabel: "Step progress",
@@ -63,7 +63,7 @@ export const en: Messages = {
   },
   topics: {
     title: "Choose topics", subtitle: "Your daily words are mixed from the topics you choose.", save: "Save", saved: "Topics saved", minOne: "Choose at least one topic",
-    edit: "Change topics", selected: "{n} topics selected", words: "{n} words",
+    edit: "Change topics", selected: "{n}/{max} topics selected", maxReached: "You can choose up to {n} topics. Remove one to add another.", pickWords: "Choose words", wordsTitle: "Words in this topic", wordsSubtitle: "Mark the words you want to learn. Daily practice takes these first. With none marked, words come from the whole topic.", learned: "Learned", selectAll: "Select all", clearAll: "Clear", saveWords: "Save", saveNext: "Save and go to the next topic", pickedCount: "{n} words marked", yourTopics: "Words in your topics", anyWord: "All words", words: "{n} words",
   },
   bonus: {
     title: "Short readings", subtitle: "Bonus practice. Optional; doesn't affect the streak.", read: "Read", done: "Done", questions: "questions",

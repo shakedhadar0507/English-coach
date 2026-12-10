@@ -51,6 +51,14 @@ run("database security and atomic operations", () => {
     expect(upd.rowCount).toBe(0);
   });
 
+  it("keeps chosen words private and the voice cache server-only", async () => {
+    await withUser(alice, (db) => db.query("insert into user_word_picks (user_id, vocabulary_id) values (private.uid(), $1)", [vocabId]), pool);
+    expect((await withUser(bob, (db) => db.query("select * from user_word_picks"), pool)).rows).toHaveLength(0);
+    expect((await withUser(alice, (db) => db.query("select * from user_word_picks"), pool)).rows).toHaveLength(1);
+    await expect(withUser(bob, (db) => db.query("insert into user_word_picks (user_id, vocabulary_id) values ($1, $2)", [alice, vocabId]), pool)).rejects.toThrow(/row-level security/);
+    await expect(withUser(alice, (db) => db.query("select * from private.he_speak_cache"), pool)).rejects.toThrow(/permission denied/);
+  });
+
   it("never exposes answer keys or auth tables to users", async () => {
     await expect(withUser(alice, (db) => db.query("select * from exercise_keys limit 1"), pool)).rejects.toThrow(/permission denied/);
     await expect(withUser(alice, (db) => db.query("select * from assessment_item_keys limit 1"), pool)).rejects.toThrow(/permission denied/);
