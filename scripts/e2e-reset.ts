@@ -20,6 +20,8 @@ async function main() {
   // An invited second user who signs up from the login screen during the tests.
   const p2 = new Pool({ connectionString: url });
   await p2.query("insert into private.allowed_emails (email) values ('friend@example.com') on conflict do nothing");
+  await p2.query("delete from private.invite_tokens");
+  await p2.query("insert into private.invite_tokens (token) values ('e2e-invite-token-0001')");
   await p2.end();
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

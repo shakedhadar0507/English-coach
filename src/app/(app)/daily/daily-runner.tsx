@@ -17,7 +17,7 @@ type Dir = "he2en" | "en2he";
 
 export interface Word {
   id: string; lemma: string; pos: string; he: string[]; example: string | null; topic: string | null;
-  alsoEn: string[]; wrongEn: string[]; wrongHe: string[]; heSpeak?: string;
+  alsoEn: string[]; wrongEn: string[]; wrongHe: string[]; heSpeak?: string; gloss?: Record<string, string>;
 }
 interface Q { key: string; word: Word; dir: Dir; options: string[]; tries: number }
 
@@ -143,6 +143,14 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
     sfx.correct();
   }
 
+  // A right answer moves on by itself after a short moment; a wrong one waits for "Continue".
+  useEffect(() => {
+    if (!result?.ok || saving) return;
+    const timer = setTimeout(() => { next(); }, result.overridden ? 700 : 900);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
+
   async function next() {
     const ok = result?.ok;
     setResult(null);
@@ -210,15 +218,21 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
       {error && <Notice tone="danger">{t.common.error}</Notice>}
 
       {result && (
-        <div className={cn("fixed inset-x-0 bottom-0 z-[70] border-t-2 p-4 pb-6 safe-bottom", result.ok ? "bg-success-bg border-success-brand" : "bg-danger-bg border-danger")} data-feedback={result.ok ? "correct" : "wrong"}>
+        <div className={cn("fixed inset-x-0 bottom-0 z-[70] p-4 pb-6 safe-bottom rounded-t-3xl", result.ok ? "bg-success-bg border-t-2 border-success-brand" : "bg-danger-bg border-4 border-b-0 border-danger shadow-2xl")} data-feedback={result.ok ? "correct" : "wrong"}>
           <div className="mx-auto max-w-3xl flex flex-col gap-3">
             <div className="flex items-start gap-3">
               <span className={cn("grid place-items-center h-10 w-10 shrink-0 rounded-full text-white", result.ok ? "bg-success-brand" : "bg-danger")}>{result.ok ? <Check size={22} strokeWidth={3} /> : <X size={22} strokeWidth={3} />}</span>
               <div className="flex-1 min-w-0">
                 <p className={cn("text-lg font-extrabold", result.ok ? "text-success" : "text-danger")}>{result.ok ? t.daily.correct : t.daily.wrong}</p>
+                {!result.ok && result.picked && result.picked.trim() && (
+                  <p className="text-sm" data-mistake>{t.daily.youChose}{" "}
+                    <span dir="auto" className="font-bold">{result.picked}</span>
+                    {q.word.gloss?.[result.picked] && <> = <span dir="auto">{q.word.gloss[result.picked]}</span></>}
+                  </p>
+                )}
                 {!result.ok && (
                   <p className="font-semibold" data-correct-answer>{t.daily.correctAnswer}{" "}
-                    <span dir={ans.lang === "he" ? "rtl" : "ltr"} lang={ans.lang} className="font-extrabold">{ans.shown}</span>
+                    <span dir={ans.lang === "he" ? "rtl" : "ltr"} lang={ans.lang} className="inline-block font-extrabold rounded-lg border-2 border-success-brand bg-success-bg text-success px-2 py-0.5">{ans.shown}</span>
                   </p>
                 )}
                 {result.heard !== undefined && result.heard !== "" && <p className="text-sm text-muted">{t.daily.youSaid} <span dir="auto">{result.heard}</span></p>}

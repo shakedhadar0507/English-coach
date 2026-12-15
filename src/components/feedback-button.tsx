@@ -2,11 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { MessageSquarePlus, Trash2, X } from "lucide-react";
+import { MessageSquarePlus, X } from "lucide-react";
 import { useI18n } from "@/i18n/client";
-import { Button, cn } from "@/components/ui";
-
-interface Note { id: string; note: string; status: "open" | "done"; resolution: string | null; created_at: string }
+import { Button } from "@/components/ui";
 
 const SIZE = 52;
 const STORE = "ec-feedback-pos";
@@ -33,18 +31,11 @@ export function FeedbackButton() {
   // Opened for a specific path, so navigating away closes the sheet without an effect.
   const [openFor, setOpenFor] = useState<string | null>(null);
   const open = openFor === path;
-  const load = async (forPath: string) => {
-    try {
-      const r = await fetch(`/api/feedback?path=${encodeURIComponent(forPath)}`);
-      if (r.ok) setNotes((await r.json()).notes);
-    } catch { /* offline: keep the list as is */ }
-  };
   const setOpen = (v: boolean) => {
     setOpenFor(v ? path : null);
-    if (v) { setState("idle"); setNotes([]); load(path); }
+    if (v) setState("idle");
   };
   const [text, setText] = useState("");
-  const [notes, setNotes] = useState<Note[]>([]);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
 
@@ -99,13 +90,8 @@ export function FeedbackButton() {
       if (!r.ok) throw new Error(String(r.status));
       setText("");
       setState("saved");
-      load(path);
+      setTimeout(() => { setOpen(false); setState("idle"); }, 1200);
     } catch { setState("error"); }
-  };
-
-  const remove = async (id: string) => {
-    const r = await fetch("/api/feedback", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
-    if (r.ok) setNotes((n) => n.filter((x) => x.id !== id));
   };
 
   if (!pos) return null;
@@ -127,47 +113,30 @@ export function FeedbackButton() {
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/40" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4" onClick={() => setOpen(false)}>
           <div role="dialog" aria-modal="true" aria-label={s.title} onClick={(e) => e.stopPropagation()}
-            className="w-full md:max-w-lg max-h-[85dvh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-card p-5 pb-8 safe-bottom shadow-xl">
+            className="w-full max-w-md rounded-3xl border-2 border-primary/30 bg-card p-5 shadow-2xl">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-bold">{s.title}</h2>
+              <h2 className="text-lg font-extrabold">{s.title}</h2>
               <button type="button" onClick={() => setOpen(false)} aria-label={s.close} className="p-2 -m-2 rounded-full text-muted hover:text-text"><X size={22} /></button>
             </div>
-            <p className="text-sm text-muted mb-3">{s.screen}:</p>
-            <p dir="ltr" className="text-sm font-mono bg-surface rounded-lg px-3 py-1.5 mb-4 break-all">{path}</p>
-            <textarea
-              value={text}
-              onChange={(e) => { setText(e.target.value); if (state !== "saving") setState("idle"); }}
-              placeholder={s.placeholder}
-              rows={4}
-              maxLength={4000}
-              dir="auto"
-              autoFocus
-              className="w-full rounded-xl border border-border bg-surface p-3 text-base focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-            <div className="mt-3 flex items-center gap-3">
-              <Button onClick={save} disabled={!text.trim() || state === "saving"}>{state === "saving" ? s.saving : s.save}</Button>
-              {state === "saved" && <span role="status" className="text-sm text-success">{s.saved}</span>}
-              {state === "error" && <span role="alert" className="text-sm text-danger">{s.error}</span>}
-            </div>
-
-            <h3 className="mt-6 mb-2 text-sm font-semibold text-muted">{s.previous}</h3>
-            {notes.length === 0 ? <p className="text-sm text-muted">{s.none}</p> : (
-              <ul className="space-y-2">
-                {notes.map((n) => (
-                  <li key={n.id} className="rounded-xl border border-border p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <p dir="auto" className="text-sm whitespace-pre-wrap">{n.note}</p>
-                      {n.status === "open" && (
-                        <button type="button" onClick={() => remove(n.id)} aria-label={s.remove} className="p-1 text-muted hover:text-danger shrink-0"><Trash2 size={16} /></button>
-                      )}
-                    </div>
-                    <span className={cn("mt-1 inline-block text-xs", n.status === "done" ? "text-success" : "text-muted")}>{n.status === "done" ? s.done : s.pending}</span>
-                    {n.resolution && <p dir="auto" className="mt-1 text-xs text-muted">{n.resolution}</p>}
-                  </li>
-                ))}
-              </ul>
+            {state === "saved" ? (
+              <p role="status" className="py-6 text-center font-bold text-success" data-feedback-saved>{s.saved}</p>
+            ) : (
+              <>
+                <textarea
+                  value={text}
+                  onChange={(e) => { setText(e.target.value); if (state !== "saving") setState("idle"); }}
+                  placeholder={s.placeholder}
+                  rows={5}
+                  maxLength={4000}
+                  dir="auto"
+                  autoFocus
+                  className="w-full rounded-2xl border border-border bg-surface p-3 text-base focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+                {state === "error" && <p role="alert" className="mt-2 text-sm text-danger">{s.error}</p>}
+                <Button block className="mt-3" onClick={save} disabled={!text.trim() || state === "saving"}>{state === "saving" ? s.saving : s.save}</Button>
+              </>
             )}
           </div>
         </div>

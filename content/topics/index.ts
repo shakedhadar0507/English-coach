@@ -8,6 +8,8 @@ import { WORDS_5 } from "./words-5";
 import { WORDS_6 } from "./words-6";
 import { WORDS_7 } from "./words-7";
 import { WORDS_8 } from "./words-8";
+import { WORDS_9 } from "./words-9";
+import { WORDS_10 } from "./words-10";
 
 export { TOPICS, TOPIC_SLUGS, topicTag } from "./meta";
 
@@ -18,7 +20,7 @@ const POS = {
 export interface TopicWord { topic: string; lemma: string; pos: VocabInput["pos"]; he: string[]; example: string }
 
 // Each topic's list can be split across several files; the parts are joined in order.
-const PARTS = [WORDS_1, WORDS_2, WORDS_3, WORDS_4, WORDS_5, WORDS_6, WORDS_7, WORDS_8];
+const PARTS = [WORDS_1, WORDS_2, WORDS_3, WORDS_4, WORDS_5, WORDS_6, WORDS_7, WORDS_8, WORDS_9, WORDS_10];
 const RAW: Record<string, string> = {};
 for (const part of PARTS) for (const [slug, block] of Object.entries(part)) RAW[slug] = (RAW[slug] ?? "") + "\n" + block;
 

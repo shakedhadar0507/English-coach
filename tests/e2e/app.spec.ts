@@ -62,8 +62,12 @@ async function runStage(page: Page, words: DailyWord[], stage: string) {
       await page.locator("[data-override]").click();
     }
     await expect(fb).toHaveAttribute("data-feedback", wrongOnPurpose ? "wrong" : "correct");
-    if (wrongOnPurpose) await expect(fb.locator("[data-correct-answer]")).toContainText(answer);
-    await page.locator("[data-next]").click();
+    if (wrongOnPurpose) {
+      await expect(fb.locator("[data-correct-answer]")).toContainText(answer);
+      if (stage !== "write") await expect(fb.locator("[data-mistake]")).toContainText("=");
+    }
+    // Right answers move on by themselves; wrong ones wait for "Continue".
+    if (wrongOnPurpose) await page.locator("[data-next]").click();
     await expect(page.locator(`[data-qkey="${qkey}"]`)).toHaveCount(0);
     await expect(page.locator("[data-prompt], [data-start-stage], [data-daily-done]").first()).toBeVisible();
   }
@@ -114,7 +118,7 @@ test.describe.serial("English Coach", () => {
     await expect(page).toHaveURL(/\/onboarding/);
     await expect(page.getByRole("heading", { name: /נעים להכיר|Nice to meet you/ })).toBeVisible();
     await page.locator("[data-onboarding-start]").click();
-    await expect(page.locator("[data-topic]")).toHaveCount(20);
+    await expect(page.locator("[data-topic]")).toHaveCount(28);
     // Every topic offers at least 150 words.
     for (const txt of await page.locator("[data-topic]").allInnerTexts()) expect(Number(txt.match(/(\d+)\s*(מילים|words)/)?.[1])).toBeGreaterThanOrEqual(150);
     await page.locator("[data-save-topics]").click();
@@ -258,11 +262,13 @@ test.describe.serial("English Coach", () => {
     await expect(shared.getByRole("dialog")).toHaveCount(0);
     await btn.click();
     const dialog = shared.getByRole("dialog");
-    await expect(dialog).toContainText("/reading");
+    // A clean centered box: no technical page address shown.
+    await expect(dialog).not.toContainText("/reading");
     const note = `e2e note ${Date.now()}`;
     await dialog.locator("textarea").fill(note);
     await dialog.getByRole("button", { name: "שמירה" }).click();
-    await expect(dialog.getByText(note)).toBeVisible();
+    await expect(dialog.locator("[data-feedback-saved]")).toBeVisible();
+    await expect(shared.getByRole("dialog")).toHaveCount(0);
     await shared.reload();
     const after = (await btn.boundingBox())!;
     expect(Math.abs(after.y - moved.y)).toBeLessThan(4);
@@ -282,6 +288,20 @@ test.describe.serial("English Coach", () => {
     // Signing up again with the same email is refused.
     const again = await page.request.post("/api/signup", { data: { name: "X", email: "friend@example.com", password: "OtherPassword123" } });
     expect(again.status()).toBe(403);
+    await page.close();
+  });
+
+  test("a one-time invite link lets one new person sign up", async ({ browser }) => {
+    const page = await browser.newPage({ ...devices["iPhone 13"], locale: "he-IL", baseURL: process.env.BASE_URL ?? "http://localhost:3100" });
+    await page.goto("/login?invite=e2e-invite-token-0001");
+    // The link opens straight on "create account".
+    await page.getByLabel(/^(שם|Name)$/).fill("Guest");
+    await page.getByLabel(/אימייל|Email/).fill("guest@example.com");
+    await page.getByLabel(/סיסמה|Password/).fill("GuestPassword123");
+    await page.getByRole("button", { name: /יצירת חשבון|Create account/ }).click();
+    await page.waitForURL(/\/onboarding/);
+    const reuse = await page.request.post("/api/signup", { data: { name: "Y", email: "other@example.com", password: "OtherPassword123", invite: "e2e-invite-token-0001" } });
+    expect(reuse.status()).toBe(403);
     await page.close();
   });
 

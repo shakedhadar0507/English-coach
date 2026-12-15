@@ -35,7 +35,7 @@ export function ReadingView({ reading, accent, rate }: { reading: TopicReading; 
     if (playing) { stopSpeaking(); setPlaying(false); setCurrent(null); return; }
     setPlaying(true);
     // Reading aloud is slower than the learner's normal speed, so every word is clear.
-    speakSentences(sentences, { accent, rate: Math.max(0.5, rate * 0.8), onSentence: setCurrent })
+    speakSentences(sentences, { accent, rate: Math.max(0.5, rate * 0.65), onSentence: setCurrent })
       .catch(() => {}).finally(() => { setPlaying(false); setCurrent(null); });
   }
 
