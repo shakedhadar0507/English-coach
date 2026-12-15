@@ -19,6 +19,10 @@ export function createAuth(opts: { allowSignUp?: boolean } = {}) {
   return betterAuth({
     appName: "English Coach",
     baseURL: appUrl(),
+    // Preview deployments (a test version before release) are served from their own addresses: allow signing in there too.
+    trustedOrigins: process.env.VERCEL_ENV === "preview"
+      ? [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL].filter(Boolean).map((h) => `https://${h}`)
+      : [],
     secret: process.env.AUTH_SECRET,
     database: getPool(),
     emailAndPassword: { enabled: true, disableSignUp: !opts.allowSignUp, minPasswordLength: 10, autoSignIn: false },
