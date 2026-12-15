@@ -1,5 +1,6 @@
 "use client";
 
+import { enablePush as turnOnPush } from "@/lib/client/push";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,12 +14,6 @@ type Prefs = {
   monthly_ai_budget_usd: number; vocab_new_per_day: number;
 };
 const GOALS = ["everyday", "business", "academic", "travel", "job_interviews", "presentations", "general_fluency"] as const;
-
-function urlBase64ToUint8Array(base64: string) {
-  const pad = "=".repeat((4 - (base64.length % 4)) % 4);
-  const raw = atob((base64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
-}
 
 async function post(url: string, body: unknown, method = "POST") {
   const res = await fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -81,11 +76,8 @@ export function SettingsForm({ prefs: p0, goals: g0, level, levelSource, email, 
     setPushMsg(null);
     if (!push.configured || !push.publicKey) { setPushMsg(t.settings.pushNotConfigured); return; }
     try {
-      const perm = await Notification.requestPermission();
+      const perm = await turnOnPush(push.publicKey);
       if (perm !== "granted") { setPushState(perm === "denied" ? "denied" : "off"); return; }
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(push.publicKey) });
-      await post("/api/push/subscribe", { subscription: sub.toJSON() });
       setPushState("on");
       if (!prefs.reminder_enabled) save({ reminder_enabled: true });
     } catch { setPushMsg(t.common.error); }

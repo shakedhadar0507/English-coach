@@ -10,18 +10,30 @@ export function LoginForm() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"in" | "up">("in");
+
+  async function signIn(email: string, password: string) {
+    return fetch("/api/auth/sign-in/email", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password, rememberMe: true }),
+    });
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     const form = new FormData(e.currentTarget);
+    const email = String(form.get("email")).trim();
+    const password = String(form.get("password"));
     try {
-      const res = await fetch("/api/auth/sign-in/email", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: String(form.get("email")).trim(), password: String(form.get("password")), rememberMe: true }),
-      });
+      if (mode === "up") {
+        if (password.length < 10) { setError(t.auth.passwordHint); setBusy(false); return; }
+        const up = await fetch("/api/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: String(form.get("name") ?? "").trim(), email, password }) });
+        if (!up.ok) { setError(up.status === 429 ? t.auth.rateLimited : t.auth.notInvited); setBusy(false); return; }
+      }
+      const res = await signIn(email, password);
       if (res.status === 429) setError(t.auth.rateLimited);
       else if (!res.ok) setError(t.auth.invalid);
       else { router.replace("/"); router.refresh(); return; }
@@ -38,7 +50,14 @@ export function LoginForm() {
         <h1 className="text-2xl font-bold">{t.app.name}</h1>
         <p className="text-muted mt-1 text-sm">{t.app.tagline}</p>
       </div>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate data-mode={mode}>
+        {mode === "up" && (
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">{t.auth.name}</span>
+            <input name="name" required autoComplete="given-name"
+              className="min-h-12 rounded-xl border border-border bg-surface px-4 text-base focus:border-primary outline-none" />
+          </label>
+        )}
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">{t.auth.email}</span>
           <input name="email" type="email" required autoComplete="email" dir="ltr" inputMode="email"
@@ -46,12 +65,14 @@ export function LoginForm() {
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">{t.auth.password}</span>
-          <input name="password" type="password" required autoComplete="current-password" dir="ltr"
+          <input name="password" type="password" required autoComplete={mode === "up" ? "new-password" : "current-password"} dir="ltr" placeholder={mode === "up" ? t.auth.passwordHint : undefined}
             className="min-h-12 rounded-xl border border-border bg-surface px-4 text-base focus:border-primary outline-none" />
         </label>
         {error && <Notice tone="danger">{error}</Notice>}
-        <Button type="submit" disabled={busy} block>{busy ? t.auth.signingIn : t.auth.signIn}</Button>
+        <Button type="submit" disabled={busy} block>{busy ? (mode === "up" ? t.auth.signingUp : t.auth.signingIn) : (mode === "up" ? t.auth.signUp : t.auth.signIn)}</Button>
       </form>
+      <button type="button" className="mt-4 w-full text-sm font-semibold text-primary py-2" data-toggle-signup
+        onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(null); }}>{mode === "in" ? t.auth.firstTime : t.auth.haveAccount}</button>
       <p className="mt-6 text-xs text-muted text-center leading-relaxed">{t.auth.privateApp}<br />{t.auth.forgot}</p>
     </Card>
   );

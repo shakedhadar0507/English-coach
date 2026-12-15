@@ -36,6 +36,7 @@ if (ttsSupported()) {
   speechSynthesis.addEventListener?.("voiceschanged", () => { cachedVoices = speechSynthesis.getVoices(); });
 }
 
+const QUALITY = /(Premium|Enhanced|Neural|Natural|Online)/i;
 const PREFERRED = /(Samantha|Ava|Allison|Google US English|Microsoft Aria|Microsoft Jenny|Daniel|Google UK English|Serena|Karen|Microsoft Libby|Natasha)/i;
 
 function chooseVoice(voices: SpeechSynthesisVoice[], accent: Accent, speakerIndex: number): SpeechSynthesisVoice | null {
@@ -43,7 +44,9 @@ function chooseVoice(voices: SpeechSynthesisVoice[], accent: Accent, speakerInde
   if (!en.length) return null;
   const lang = LANG[accent].toLowerCase();
   const exact = en.filter((v) => v.lang.toLowerCase().replace("_", "-") === lang);
-  const pool = (exact.length ? exact : en).sort((a, b) => Number(PREFERRED.test(b.name)) - Number(PREFERRED.test(a.name)) || Number(b.localService) - Number(a.localService));
+  // Higher-quality voices first: the "Premium"/"Enhanced"/neural ones sound much less robotic than the compact defaults.
+  const rank = (v: SpeechSynthesisVoice) => (QUALITY.test(v.name) ? 4 : 0) + (PREFERRED.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+  const pool = (exact.length ? exact : en).sort((a, b) => rank(b) - rank(a));
   return pool[speakerIndex % pool.length] ?? pool[0];
 }
 
@@ -83,6 +86,38 @@ export function speak(text: string, opts: SpeakOptions): Promise<void> {
   if (speechSynthesis.paused) speechSynthesis.resume();
   speechSynthesis.speak(u);
   return done;
+}
+
+/** Splits a passage into sentences, so it can be read with natural pauses and shown sentence by sentence. */
+export function splitSentences(text: string): string[] {
+  return (text.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) ?? [text]).map((x) => x.trim()).filter(Boolean);
+}
+
+/**
+ * Reads a passage one sentence at a time (short pauses between sentences sound far less robotic than one long
+ * utterance, and iPhone sometimes cuts long utterances off). All utterances are queued synchronously inside the tap.
+ */
+export function speakSentences(sentences: string[], opts: SpeakOptions & { onSentence?: (i: number) => void }): Promise<void> {
+  if (!ttsSupported()) return Promise.reject(new Error("tts_unsupported"));
+  if (!cachedVoices.length) cachedVoices = speechSynthesis.getVoices();
+  const voice = chooseVoice(cachedVoices, opts.accent, opts.speakerIndex ?? 0);
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  if (speechSynthesis.paused) speechSynthesis.resume();
+  const done = sentences.map((text, i) => {
+    const u = new SpeechSynthesisUtterance(text);
+    if (voice) u.voice = voice;
+    u.lang = voice?.lang ?? LANG[opts.accent];
+    u.rate = opts.rate ?? 1;
+    const p = new Promise<void>((resolve) => {
+      u.onstart = () => opts.onSentence?.(i);
+      u.onend = () => resolve();
+      u.onerror = () => resolve();
+    });
+    speechSynthesis.speak(u);
+    return p;
+  });
+  opts.signal?.addEventListener("abort", () => speechSynthesis.cancel(), { once: true });
+  return Promise.all(done).then(() => undefined);
 }
 
 export function stopSpeaking() {

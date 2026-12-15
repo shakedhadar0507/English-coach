@@ -9,11 +9,14 @@ import { FeedbackButton } from "@/components/feedback-button";
 import { requireUser } from "@/lib/server/session";
 import { withUser } from "@/lib/server/db";
 import { getProfile } from "@/lib/server/repo/user";
+import { vapidPublicKey } from "@/lib/server/push";
+import { PushSync } from "@/components/push-sync";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
   const profile = await withUser(user.id, getProfile);
   if (!profile.onboarded_at) redirect("/onboarding");
+  const publicKey = await vapidPublicKey().catch(() => null);
 
   return (
     <div className="min-h-dvh">
@@ -25,6 +28,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </div>
       <FeedbackButton />
       <WordPopover />
+      <PushSync publicKey={publicKey} />
       <Suspense fallback={null}><NavProgress /></Suspense>
     </div>
   );

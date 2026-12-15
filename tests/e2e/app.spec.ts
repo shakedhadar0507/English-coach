@@ -267,6 +267,30 @@ test.describe.serial("English Coach", () => {
     const after = (await btn.boundingBox())!;
     expect(Math.abs(after.y - moved.y)).toBeLessThan(4);
   });
+  test("an invited person can sign up; anyone else cannot", async ({ browser }) => {
+    const page = await browser.newPage({ ...devices["iPhone 13"], locale: "he-IL", baseURL: process.env.BASE_URL ?? "http://localhost:3100" });
+    await page.goto("/login");
+    await page.locator("[data-toggle-signup]").click();
+    await page.getByLabel(/^(שם|Name)$/).fill("Friend");
+    await page.getByLabel(/אימייל|Email/).fill("stranger@example.com");
+    await page.getByLabel(/סיסמה|Password/).fill("FriendPassword123");
+    await page.getByRole("button", { name: /יצירת חשבון|Create account/ }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await page.getByLabel(/אימייל|Email/).fill("friend@example.com");
+    await page.getByRole("button", { name: /יצירת חשבון|Create account/ }).click();
+    await page.waitForURL(/\/onboarding/);
+    // Signing up again with the same email is refused.
+    const again = await page.request.post("/api/signup", { data: { name: "X", email: "friend@example.com", password: "OtherPassword123" } });
+    expect(again.status()).toBe(403);
+    await page.close();
+  });
+
+  test("reading is read sentence by sentence", async () => {
+    const page = shared;
+    await page.goto("/reading/garage-to-global");
+    expect(await page.locator("[data-sentence]").count()).toBeGreaterThan(2);
+  });
+
   test("PWA manifest and service worker are served", async ({ request }) => {
     const m = await request.get("/manifest.webmanifest");
     expect(m.ok()).toBeTruthy();

@@ -5,7 +5,7 @@ import { getSessionCookie } from "better-auth/cookies";
  * Optimistic redirect for signed-out visitors. Real authorization happens on
  * the server for every page and API route (requireUser / requireApiUser).
  */
-const PUBLIC = [/^\/login/, /^\/api\/auth\//, /^\/api\/health/, /^\/api\/cron\//, /^\/offline/, /^\/manifest/, /^\/sw\.js/, /^\/icons\//, /^\/favicon/];
+const PUBLIC = [/^\/login/, /^\/api\/auth\//, /^\/api\/health/, /^\/api\/signup$/, /^\/api\/cron\//, /^\/offline/, /^\/manifest/, /^\/sw\.js/, /^\/icons\//, /^\/favicon/];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
