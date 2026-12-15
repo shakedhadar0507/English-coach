@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useI18n } from "@/i18n/client";
 import { Button, Card, Notice } from "@/components/ui";
 
-export function LoginForm() {
+export function LoginForm({ invite }: { invite?: string }) {
   const { t } = useI18n();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up">(invite ? "up" : "in");
 
   async function signIn(email: string, password: string) {
     return fetch("/api/auth/sign-in/email", {
@@ -30,7 +30,7 @@ export function LoginForm() {
     try {
       if (mode === "up") {
         if (password.length < 10) { setError(t.auth.passwordHint); setBusy(false); return; }
-        const up = await fetch("/api/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: String(form.get("name") ?? "").trim(), email, password }) });
+        const up = await fetch("/api/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: String(form.get("name") ?? "").trim(), email, password, invite }) });
         if (!up.ok) { setError(up.status === 429 ? t.auth.rateLimited : t.auth.notInvited); setBusy(false); return; }
       }
       const res = await signIn(email, password);

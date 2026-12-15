@@ -17,6 +17,8 @@ export interface DailyWord {
   alsoEn: string[];
   /** Three wrong options for each direction, from the same topics where possible. */
   wrongEn: string[]; wrongHe: string[];
+  /** What each wrong option means, to explain a mistake: English option -> Hebrew, Hebrew option -> English. */
+  gloss?: Record<string, string>;
   /** he[0] with vowel marks when available, for the device voice. */
   heSpeak?: string;
 }
@@ -106,13 +108,14 @@ async function loadWords(db: Db, ids: string[], topics: string[]): Promise<Daily
     const score = (p: { pos: string; tags: string[] }) => (p.pos === r.pos ? 2 : 0) + (topic && p.tags.includes(topicTag(topic)) ? 1 : 0);
     const ranked = shuffle(usable).sort((a, b) => score(b) - score(a));
     const wrongEn: string[] = [], wrongHe: string[] = [];
+    const gloss: Record<string, string> = {};
     for (const p of ranked) {
-      if (wrongEn.length < 3 && !wrongEn.includes(p.lemma)) wrongEn.push(p.lemma);
-      if (wrongHe.length < 3 && !wrongHe.includes(p.he[0]) && !heSet.has(p.he[0])) wrongHe.push(p.he[0]);
+      if (wrongEn.length < 3 && !wrongEn.includes(p.lemma)) { wrongEn.push(p.lemma); gloss[p.lemma] = p.he[0]; }
+      if (wrongHe.length < 3 && !wrongHe.includes(p.he[0]) && !heSet.has(p.he[0])) { wrongHe.push(p.he[0]); gloss[p.he[0]] = p.lemma; }
       if (wrongEn.length === 3 && wrongHe.length === 3) break;
     }
     const alsoEn = pool.filter((p) => (p.lemma as string).toLowerCase() !== lemma && (p.he as string[] | null)?.includes(he[0])).map((p) => p.lemma as string);
-    return { id: r.id, lemma: r.lemma, pos: r.pos, he, example: r.example, topic, alsoEn, wrongEn, wrongHe };
+    return { id: r.id, lemma: r.lemma, pos: r.pos, he, example: r.example, topic, alsoEn, wrongEn, wrongHe, gloss };
   });
 }
 

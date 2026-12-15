@@ -206,4 +206,84 @@ export const READINGS: TopicReading[] = [
       { q: "What is a \"soft landing\"?", q_he: "מה זו ״נחיתה רכה״?", options: ["Lower inflation without a recession", "A cheap flight", "A market crash", "Higher unemployment"], answer: 0 },
     ],
   },
+  {
+    slug: "desert-wind-and-sun", topic: "green-energy", title: "Power from wind and sun", title_he: "חשמל מרוח ומשמש",
+    text: "Ten years ago, most of the country's electricity came from coal and natural gas. Today, more and more power comes from renewable energy. Solar fields cover parts of the desert, and new wind turbines turn in the north. The biggest challenge is storage: the sun does not shine at night, and the wind does not always blow. That is why companies are building large batteries next to the solar fields. Experts say that with enough storage, clean energy can be both cheap and reliable.",
+    text_he: "לפני עשר שנים רוב החשמל במדינה הגיע מפחם ומגז טבעי. היום יותר ויותר חשמל מגיע מאנרגיה מתחדשת. שדות סולאריים מכסים חלקים מהמדבר, וטורבינות רוח חדשות מסתובבות בצפון. האתגר הגדול ביותר הוא אגירה: השמש לא זורחת בלילה, והרוח לא תמיד נושבת. לכן חברות בונות סוללות גדולות ליד השדות הסולאריים. מומחים אומרים שעם מספיק אגירה, אנרגיה נקייה יכולה להיות גם זולה וגם אמינה.",
+    questions: [
+      { q: "Where did most electricity come from ten years ago?", q_he: "מאיפה הגיע רוב החשמל לפני עשר שנים?", options: ["Wind turbines", "Coal and natural gas", "Solar fields", "Batteries"], answer: 1 },
+      { q: "What is the biggest challenge?", q_he: "מה האתגר הגדול ביותר?", options: ["Finding land", "Paying workers", "Cold weather", "Storage"], answer: 3 },
+      { q: "Why are companies building batteries?", q_he: "למה חברות בונות סוללות?", options: ["To sell to cars", "To replace the grid", "To store power for the night", "To heat water"], answer: 2 },
+    ],
+  },
+  {
+    slug: "panels-on-the-roof", topic: "solar", title: "Solar panels on our roof", title_he: "פאנלים סולאריים על הגג שלנו",
+    text: "Last year our building committee decided to install solar panels on the roof. Three installers came to do a site survey and gave us quotes. We chose a company that offered a twenty-five-year warranty. The installation took only four days. Now the panels produce more electricity than the building uses at noon, and we sell the surplus back to the grid. The payback period is about six years. The only work we do is clean the dust off the panels twice a year.",
+    text_he: "בשנה שעברה ועד הבית שלנו החליט להתקין פאנלים סולאריים על הגג. שלושה מתקינים הגיעו לסקר אתר ונתנו לנו הצעות מחיר. בחרנו חברה שהציעה אחריות לעשרים וחמש שנים. ההתקנה לקחה רק ארבעה ימים. עכשיו הפאנלים מייצרים בצהריים יותר חשמל ממה שהבניין צורך, ואנחנו מוכרים את העודף בחזרה לרשת. תקופת ההחזר היא בערך שש שנים. העבודה היחידה שאנחנו עושים היא לנקות את האבק מהפאנלים פעמיים בשנה.",
+    questions: [
+      { q: "Why did they choose the company?", q_he: "למה הם בחרו בחברה?", options: ["It offered a long warranty", "It was the cheapest", "It was the closest", "It used robots"], answer: 0 },
+      { q: "What happens to the extra electricity?", q_he: "מה קורה לחשמל העודף?", options: ["It is wasted", "It charges cars", "It is sold back to the grid", "It heats the pool"], answer: 2 },
+      { q: "What maintenance do the panels need?", q_he: "איזו תחזוקה הפאנלים צריכים?", options: ["Painting every month", "Cleaning twice a year", "Nothing at all", "A new inverter every year"], answer: 1 },
+    ],
+  },
+  {
+    slug: "four-bins", topic: "recycling", title: "Four bins in the kitchen", title_he: "ארבעה פחים במטבח",
+    text: "When Noa moved into her new apartment, she decided to sort her waste at home. She put four small bins in the kitchen: one for packaging, one for paper, one for glass and one for food waste. At first it felt like extra work. After a month it became a habit. Her regular trash bag now fills up only once a week instead of every day. She also started to bring her own bags to the supermarket and to refill bottles instead of buying new ones.",
+    text_he: "כשנועה עברה לדירה החדשה שלה, היא החליטה למיין את הפסולת בבית. היא שמה ארבעה פחים קטנים במטבח: אחד לאריזות, אחד לנייר, אחד לזכוכית ואחד לפסולת מזון. בהתחלה זה הרגיש כמו עבודה נוספת. אחרי חודש זה הפך להרגל. שקית האשפה הרגילה שלה מתמלאת עכשיו רק פעם בשבוע במקום כל יום. היא גם התחילה להביא שקיות משלה לסופר ולמלא מחדש בקבוקים במקום לקנות חדשים.",
+    questions: [
+      { q: "How many bins did Noa put in the kitchen?", q_he: "כמה פחים נועה שמה במטבח?", options: ["Two", "Three", "Four", "Five"], answer: 2 },
+      { q: "How did it feel at first?", q_he: "איך זה הרגיש בהתחלה?", options: ["Easy and fun", "Expensive", "Dangerous", "Like extra work"], answer: 3 },
+      { q: "How often does her trash bag fill up now?", q_he: "כל כמה זמן שקית האשפה שלה מתמלאת עכשיו?", options: ["Every day", "Once a week", "Once a month", "Twice a day"], answer: 1 },
+    ],
+  },
+  {
+    slug: "birds-of-the-hula", topic: "nature", title: "The birds of the Hula Valley", title_he: "הציפורים של עמק החולה",
+    text: "Every autumn, about half a billion birds fly over Israel on their migration from Europe to Africa. Many of them stop to rest in the Hula Valley. Seventy years ago the wetland there was drained for farming, and many species disappeared. Later, part of the lake was restored, and the birds came back. Today thousands of cranes spend the winter in the valley, and visitors come from all over the world to watch them. It is a good example of how nature can recover when we give it space.",
+    text_he: "בכל סתיו בערך חצי מיליארד ציפורים עפות מעל ישראל בנדידה שלהן מאירופה לאפריקה. רבות מהן עוצרות לנוח בעמק החולה. לפני שבעים שנה ייבשו שם את הביצה לטובת חקלאות, ומינים רבים נעלמו. מאוחר יותר חלק מהאגם שוקם, והציפורים חזרו. היום אלפי עגורים מבלים את החורף בעמק, ומבקרים מגיעים מכל העולם כדי לצפות בהם. זו דוגמה טובה לאיך הטבע יכול להתאושש כשנותנים לו מקום.",
+    questions: [
+      { q: "Where do the birds fly in autumn?", q_he: "לאן הציפורים עפות בסתיו?", options: ["From Africa to Asia", "From Europe to Africa", "To the North Pole", "They do not move"], answer: 1 },
+      { q: "Why did many species disappear?", q_he: "למה מינים רבים נעלמו?", options: ["There was a war", "It was too cold", "Hunters came", "The wetland was drained"], answer: 3 },
+      { q: "What is the main message?", q_he: "מה המסר המרכזי?", options: ["Farming is always bad", "Birds do not need water", "Nature can recover with space", "Tourists harm nature"], answer: 2 },
+    ],
+  },
+  {
+    slug: "small-steps-big-change", topic: "sustainability", title: "Small steps, big change", title_he: "צעדים קטנים, שינוי גדול",
+    text: "Many people think sustainability means giving up everything they enjoy. In fact, it often starts with small, everyday choices. You can buy less and choose quality products that last longer. You can repair a broken chair instead of throwing it away, or buy second-hand clothes. You can eat more local and seasonal food. One person cannot save the planet alone, but millions of small steps together create real change. As the saying goes: think globally, act locally.",
+    text_he: "הרבה אנשים חושבים שקיימות פירושה לוותר על כל מה שהם נהנים ממנו. בפועל, היא מתחילה לעתים קרובות בבחירות קטנות ויומיומיות. אפשר לקנות פחות ולבחור מוצרים איכותיים שמחזיקים מעמד יותר זמן. אפשר לתקן כיסא שבור במקום לזרוק אותו, או לקנות בגדים יד שנייה. אפשר לאכול יותר מזון מקומי ועונתי. אדם אחד לא יכול להציל את כדור הארץ לבד, אבל מיליוני צעדים קטנים יחד יוצרים שינוי אמיתי. כמו שאומרים: לחשוב גלובלית, לפעול מקומית.",
+    questions: [
+      { q: "Where does sustainability often start?", q_he: "איפה קיימות מתחילה לעתים קרובות?", options: ["With small everyday choices", "With big laws only", "With giving up everything", "With buying more"], answer: 0 },
+      { q: "What can you do with a broken chair?", q_he: "מה אפשר לעשות עם כיסא שבור?", options: ["Burn it", "Buy two more", "Repair it", "Hide it"], answer: 2 },
+      { q: "What creates real change, according to the text?", q_he: "מה יוצר שינוי אמיתי לפי הטקסט?", options: ["One person alone", "Millions of small steps together", "Only new technology", "Nothing"], answer: 1 },
+    ],
+  },
+  {
+    slug: "hotter-summers", topic: "climate", title: "Hotter summers", title_he: "קיצים חמים יותר",
+    text: "Scientists say the Middle East is warming almost twice as fast as the global average. Summers are getting longer and hotter, and heat waves are more frequent. Rainfall is becoming less predictable, with long dry periods and then sudden floods. Cities are especially hot because concrete and asphalt hold heat. To adapt, some cities plant more trees, build shaded streets and paint roofs white. At the same time, countries are trying to cut emissions so the warming slows down.",
+    text_he: "מדענים אומרים שהמזרח התיכון מתחמם כמעט פי שניים מהר יותר מהממוצע העולמי. הקיצים נעשים ארוכים וחמים יותר, וגלי חום תכופים יותר. כמות הגשמים נעשית פחות צפויה, עם תקופות יבשות ארוכות ואז שיטפונות פתאומיים. ערים חמות במיוחד כי בטון ואספלט שומרים חום. כדי להסתגל, ערים מסוימות שותלות יותר עצים, בונות רחובות מוצלים וצובעות גגות בלבן. במקביל, מדינות מנסות להפחית פליטות כדי שההתחממות תאט.",
+    questions: [
+      { q: "How fast is the Middle East warming?", q_he: "באיזה קצב המזרח התיכון מתחמם?", options: ["Slower than average", "It is cooling", "The same as everywhere", "Almost twice the global average"], answer: 3 },
+      { q: "Why are cities especially hot?", q_he: "למה ערים חמות במיוחד?", options: ["They are near the sea", "Concrete and asphalt hold heat", "They have too many trees", "They are in the mountains"], answer: 1 },
+      { q: "Which is a way to adapt?", q_he: "מהי דרך להסתגל?", options: ["Building more roads", "Using more coal", "Cutting down parks", "Planting more trees"], answer: 3 },
+    ],
+  },
+  {
+    slug: "the-sustainability-manager", topic: "green-business", title: "A day as a sustainability manager", title_he: "יום של מנהלת קיימות",
+    text: "Maya is the sustainability manager of a large food company. Her morning starts with a meeting about the carbon footprint of their products. Then she works with suppliers on a plan to reduce packaging. In the afternoon she presents results to the board: energy costs are down fifteen percent, and waste is down by a third. Maya says the key is to show that green goals are also good for business. When managers see the savings, they support the next project.",
+    text_he: "מאיה היא מנהלת הקיימות של חברת מזון גדולה. הבוקר שלה מתחיל בפגישה על טביעת הרגל הפחמנית של המוצרים. אחר כך היא עובדת עם ספקים על תוכנית להפחתת אריזות. אחר הצהריים היא מציגה תוצאות לדירקטוריון: עלויות האנרגיה ירדו בחמישה עשר אחוזים, והפסולת ירדה בשליש. מאיה אומרת שהמפתח הוא להראות שיעדים ירוקים טובים גם לעסק. כשמנהלים רואים את החיסכון, הם תומכים בפרויקט הבא.",
+    questions: [
+      { q: "What does Maya work on with suppliers?", q_he: "על מה מאיה עובדת עם הספקים?", options: ["Raising prices", "Hiring workers", "Reducing packaging", "Opening shops"], answer: 2 },
+      { q: "How much did energy costs drop?", q_he: "בכמה ירדו עלויות האנרגיה?", options: ["Fifteen percent", "Half", "Five percent", "They went up"], answer: 0 },
+      { q: "What makes managers support new projects?", q_he: "מה גורם למנהלים לתמוך בפרויקטים חדשים?", options: ["New laws only", "Pressure from friends", "Seeing the savings", "Free lunches"], answer: 2 },
+    ],
+  },
+  {
+    slug: "first-electric-car", topic: "electric-transport", title: "My first electric car", title_he: "הרכב החשמלי הראשון שלי",
+    text: "When I bought my first electric car, I was worried about range. Would the battery last from Tel Aviv to Eilat? After a few weeks the range anxiety was gone. I charge at home at night, when electricity is cheaper, and the car is full every morning. On long trips I stop at a fast charging station for twenty minutes and drink a coffee. The ride is quiet and smooth, and the running costs are much lower than with my old gas car.",
+    text_he: "כשקניתי את הרכב החשמלי הראשון שלי, דאגתי לגבי טווח הנסיעה. האם הסוללה תספיק מתל אביב לאילת? אחרי כמה שבועות חרדת הטווח נעלמה. אני טוען בבית בלילה, כשהחשמל זול יותר, והרכב מלא בכל בוקר. בנסיעות ארוכות אני עוצר בעמדת טעינה מהירה לעשרים דקות ושותה קפה. הנסיעה שקטה וחלקה, ועלויות השימוש נמוכות בהרבה מאשר ברכב הבנזין הישן שלי.",
+    questions: [
+      { q: "What was the writer worried about?", q_he: "ממה הכותב דאג?", options: ["Color", "Range", "Safety belts", "Parking tickets"], answer: 1 },
+      { q: "When does the writer charge at home?", q_he: "מתי הכותב טוען בבית?", options: ["At noon", "Only on weekends", "Never", "At night"], answer: 3 },
+      { q: "How are the running costs compared to the old car?", q_he: "איך עלויות השימוש בהשוואה לרכב הישן?", options: ["Higher", "Much lower", "The same", "Unknown"], answer: 1 },
+    ],
+  },
 ];

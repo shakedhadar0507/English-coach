@@ -57,7 +57,7 @@ export const he = {
     streakNote: "הרצף נשמר רק כשמסיימים את כל ארבעת השלבים.", chooseTopics: "בחר נושאים כדי להתחיל", noWords: "סיימת את כל המילים בנושאים שבחרת. הוסף נושאים כדי להמשיך.",
     pickEn: "בחר את התרגום באנגלית", pickHe: "בחר את התרגום בעברית", tapToHear: "לחץ כדי לשמוע", hearAgain: "שמע שוב",
     typeEn: "כתוב את המילה באנגלית", typeHe: "כתוב את התרגום בעברית", sayEn: "אמור את המילה באנגלית", sayHe: "אמור את התרגום בעברית",
-    check: "בדיקה", correct: "נכון!", wrong: "לא נכון", correctAnswer: "התשובה הנכונה:", iWasRight: "אמרתי נכון, המערכת לא זיהתה", overridden: "סומן כנכון.", youSaid: "שמעתי:", next: "הבא",
+    check: "בדיקה", correct: "נכון!", wrong: "לא נכון", correctAnswer: "התשובה הנכונה:", iWasRight: "אמרתי נכון, המערכת לא זיהתה", overridden: "סומן כנכון.", youChose: "בחרת:", youSaid: "שמעתי:", next: "הבא",
     tapMic: "לחץ על המיקרופון ודבר", listening: "מקשיב…", processing: "מזהה…", tryAgain: "נסה שוב", skipWord: "דלג על המילה",
     micDenied: "אין גישה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן.", noSpeech: "לא שמעתי כלום. נסה שוב, קרוב יותר למיקרופון.", speechUnavailable: "זיהוי דיבור לא זמין במכשיר הזה.",
     willReturn: "השאלה תחזור בסוף השלב.", stageDone: "השלב הושלם", backHome: "חזרה לדף הבית", progressLabel: "התקדמות בשלב",

@@ -9,7 +9,7 @@ export interface TopicOption { slug: string; he: string; en: string; emoji: stri
 /** Same limit as the server: no more topics than daily words. */
 export const MAX_TOPICS = 5;
 
-/** Multi-select grid of the 20 topics (up to 5). Saves to /api/topics and calls onSaved. */
+/** Multi-select grid of all topics (up to 5). Saves to /api/topics and calls onSaved. */
 export function TopicPicker({ topics, initial, onSaved, cta }: { topics: TopicOption[]; initial: string[]; onSaved: (picked: string[]) => void; cta?: string }) {
   const { t, locale } = useI18n();
   const [picked, setPicked] = useState<string[]>(initial);

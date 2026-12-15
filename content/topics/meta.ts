@@ -1,4 +1,4 @@
-/** The 20 practice topics. Slugs are stable ids stored in user_preferences.topics and as `t:<slug>` vocabulary tags. */
+/** The practice topics. Slugs are stable ids stored in user_preferences.topics and as `t:<slug>` vocabulary tags. */
 export interface TopicMeta { slug: string; he: string; en: string; emoji: string }
 
 export const TOPICS: TopicMeta[] = [
@@ -22,6 +22,14 @@ export const TOPICS: TopicMeta[] = [
   { slug: "food", he: "אוכל ומסעדות", en: "Food & restaurants", emoji: "🍽️" },
   { slug: "emotions", he: "רגשות ואופי", en: "Feelings & character", emoji: "💜" },
   { slug: "economy-news", he: "כלכלה וחדשות", en: "Economy & news", emoji: "📰" },
+  { slug: "green-energy", he: "אנרגיה ירוקה ומתחדשת", en: "Green & renewable energy", emoji: "🌱" },
+  { slug: "solar", he: "אנרגיה סולארית", en: "Solar energy", emoji: "☀️" },
+  { slug: "recycling", he: "מחזור ופסולת", en: "Recycling & waste", emoji: "♻️" },
+  { slug: "nature", he: "טבע וסביבה", en: "Nature & environment", emoji: "🌳" },
+  { slug: "sustainability", he: "קיימות", en: "Sustainability", emoji: "🌍" },
+  { slug: "climate", he: "שינויי אקלים", en: "Climate change", emoji: "🌡️" },
+  { slug: "green-business", he: "ניהול ועסקים ירוקים", en: "Green business & management", emoji: "📊" },
+  { slug: "electric-transport", he: "תחבורה חשמלית", en: "Electric transport", emoji: "🔌" },
 ];
 
 export const TOPIC_SLUGS = TOPICS.map((t) => t.slug);
