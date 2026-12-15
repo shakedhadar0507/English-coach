@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, Languages, Volume2, X } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { Button, ButtonLink, Card, cn } from "@/components/ui";
-import { speak, stopSpeaking, type Accent } from "@/lib/client/speech";
+import { speakSentences, splitSentences, stopSpeaking, type Accent } from "@/lib/client/speech";
 import { sfx } from "@/lib/client/sfx";
 import type { TopicReading } from "../../../../../content/topics/readings";
 
@@ -14,6 +14,8 @@ export function ReadingView({ reading, accent, rate }: { reading: TopicReading; 
   const [picked, setPicked] = useState<(number | null)[]>(reading.questions.map(() => null));
   const [saved, setSaved] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [current, setCurrent] = useState<number | null>(null);
+  const sentences = useMemo(() => splitSentences(reading.text), [reading.text]);
   const answered = picked.filter((p) => p !== null).length;
   const score = picked.filter((p, i) => p === reading.questions[i].answer).length;
   const allDone = answered === reading.questions.length;
@@ -30,9 +32,11 @@ export function ReadingView({ reading, accent, rate }: { reading: TopicReading; 
   }
 
   function play() {
-    if (playing) { stopSpeaking(); setPlaying(false); return; }
+    if (playing) { stopSpeaking(); setPlaying(false); setCurrent(null); return; }
     setPlaying(true);
-    speak(reading.text, { accent, rate }).finally(() => setPlaying(false));
+    // Reading aloud is slower than the learner's normal speed, so every word is clear.
+    speakSentences(sentences, { accent, rate: Math.max(0.5, rate * 0.8), onSentence: setCurrent })
+      .catch(() => {}).finally(() => { setPlaying(false); setCurrent(null); });
   }
 
   return (
@@ -46,7 +50,9 @@ export function ReadingView({ reading, accent, rate }: { reading: TopicReading; 
           <Button variant="secondary" className="min-h-10 px-3 text-sm" onClick={play} data-play-reading><Volume2 size={18} /> {t.bonus.listen}</Button>
           <Button variant="secondary" className="min-h-10 px-3 text-sm" onClick={() => setShowHe((v) => !v)} data-translate><Languages size={18} /> {showHe ? t.bonus.hideTranslation : t.bonus.showTranslation}</Button>
         </div>
-        <p className="text-lg leading-relaxed" dir="ltr" lang="en">{reading.text}</p>
+        <p className="text-lg leading-relaxed" dir="ltr" lang="en">
+          {sentences.map((x, i) => <span key={i} className={cn("rounded transition-colors", current === i && "bg-primary-bg")} data-sentence={i}>{x} </span>)}
+        </p>
         {showHe && <p className="leading-relaxed text-muted border-t border-border pt-3" dir="rtl" lang="he" data-translation>{reading.text_he}</p>}
       </Card>
       <ol className="flex flex-col gap-4">

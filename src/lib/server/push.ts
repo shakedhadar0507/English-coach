@@ -61,6 +61,10 @@ export async function saveSubscription(userId: string, s: { endpoint: string; ke
     `insert into push_subscriptions (user_id, endpoint, p256dh, auth, user_agent) values (private.uid(), $1, $2, $3, $4)
      on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent`,
     [s.endpoint, s.keys.p256dh, s.keys.auth, ua?.slice(0, 200) ?? null]));
+  // A re-installed home-screen app gets a new subscription; the old one on the same device can stay "accepted" by
+  // Apple and swallow the reminders, so keep only the newest per device.
+  if (ua) await withUser(userId, (db) => db.query(
+    "delete from push_subscriptions where user_id = private.uid() and user_agent = $1 and endpoint <> $2", [ua.slice(0, 200), s.endpoint]));
 }
 
 export async function removeSubscription(userId: string, endpoint: string) {

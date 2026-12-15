@@ -7,6 +7,8 @@ import { getT } from "@/lib/server/locale";
 import { TOPICS } from "../../../content/topics/meta";
 import { READINGS } from "../../../content/topics/readings";
 import { cn } from "@/components/ui";
+import { ReminderCard } from "@/components/reminder-card";
+import { vapidPublicKey } from "@/lib/server/push";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,7 @@ const STAGES = [
 export default async function HomePage() {
   const user = await requireUser();
   const { t, locale } = await getT();
-  const [daily, stats] = await Promise.all([getDaily(user.id), homeStats(user.id)]);
+  const [daily, stats, publicKey] = await Promise.all([getDaily(user.id), homeStats(user.id), vapidPublicKey().catch(() => null)]);
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: stats.timezone }).format(new Date()));
   const greeting = hour < 12 ? t.home.greetingMorning : hour < 18 ? t.home.greetingDay : t.home.greetingEvening;
   const Chevron = locale === "he" ? ChevronLeft : ChevronRight;
@@ -40,6 +42,8 @@ export default async function HomePage() {
           <Flame size={20} className={stats.streak.current ? "text-warning" : "text-muted"} /> {stats.streak.current}
         </div>
       </header>
+
+      <ReminderCard publicKey={publicKey} />
 
       {/* Daily practice hero */}
       <section className="hero-gradient rounded-[1.75rem] p-5 shadow-lg flex flex-col gap-4" data-daily-card>

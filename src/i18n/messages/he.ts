@@ -15,8 +15,9 @@ export const he = {
   },
   nav: { reading: "קריאה", review: "חזרה", home: "בית", learn: "לימוד", speak: "דיבור", practice: "תרגול", progress: "התקדמות", settings: "הגדרות", profile: "פרופיל" },
   auth: {
+    firstTime: "פעם ראשונה כאן? יצירת חשבון", haveAccount: "כבר יש לך חשבון? כניסה", signUp: "יצירת חשבון", signingUp: "יוצר חשבון…", name: "שם", passwordHint: "לפחות 10 תווים", notInvited: "לא ניתן ליצור חשבון עם המייל הזה. אם כבר נרשמת, היכנס עם הסיסמה שלך.", 
     title: "כניסה", email: "אימייל", password: "סיסמה", signIn: "כניסה", signingIn: "נכנס…", signOut: "יציאה",
-    invalid: "האימייל או הסיסמה שגויים.", privateApp: "האפליקציה פרטית. אין הרשמה ציבורית.",
+    invalid: "האימייל או הסיסמה שגויים.", privateApp: "האפליקציה פרטית. אפשר להירשם רק בהזמנה.",
     forgot: "שכחת סיסמה? אפשר לאפס אותה בעזרת פקודת ניהול. ההוראות במסמך הפריסה.",
     rateLimited: "יותר מדי ניסיונות. נסה שוב בעוד דקה.",
   },
@@ -72,7 +73,7 @@ export const he = {
     showTranslation: "הצג תרגום", hideTranslation: "הסתר תרגום", finish: "סיום", score: "ענית נכון על {n} מתוך {m}", yourTopics: "מהנושאים שלך", otherTopics: "עוד נושאים", listen: "השמע",
   },
   home: {
-    greetingMorning: "בוקר טוב", greetingDay: "שלום", greetingEvening: "ערב טוב",
+    reminderTitle: "תזכורת יומית", reminderBody: "נשלח לך הודעה בערב אם עוד לא תרגלת באותו יום.", reminderCta: "הפעל תזכורות", greetingMorning: "בוקר טוב", greetingDay: "שלום", greetingEvening: "ערב טוב",
     todayPlan: "התוכנית של היום", planMinutes: "{n} דקות", startPlan: "התחל את השיעור היומי", continuePlan: "המשך את השיעור היומי",
     planDone: "סיימת את התוכנית של היום. כל הכבוד על ההתמדה.", extra: "תרגול נוסף",
     streak: "רצף ימים", dueReviews: "חזרות שממתינות", minutesToday: "דקות היום",

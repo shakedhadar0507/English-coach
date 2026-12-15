@@ -13,6 +13,7 @@ export const en: Messages = {
   },
   nav: { reading: "Reading", review: "Review", home: "Home", learn: "Learn", speak: "Speak", practice: "Practice", progress: "Progress", settings: "Settings", profile: "Profile" },
   auth: {
+    firstTime: "First time here? Create an account", haveAccount: "Already have an account? Sign in", signUp: "Create account", signingUp: "Creating account…", name: "Name", passwordHint: "At least 10 characters", notInvited: "An account can't be created with this email. If you already signed up, sign in with your password.", 
     title: "Sign in", email: "Email", password: "Password", signIn: "Sign in", signingIn: "Signing in…", signOut: "Sign out",
     invalid: "Email or password is incorrect.", privateApp: "This is a private app. Public sign-up is disabled.",
     forgot: "Forgot your password? It can be reset with an admin command. See the deployment guide.",
@@ -70,7 +71,7 @@ export const en: Messages = {
     showTranslation: "Show translation", hideTranslation: "Hide translation", finish: "Finish", score: "You got {n} of {m} right", yourTopics: "From your topics", otherTopics: "More topics", listen: "Play",
   },
   home: {
-    greetingMorning: "Good morning", greetingDay: "Hello", greetingEvening: "Good evening",
+    reminderTitle: "Daily reminder", reminderBody: "We'll send you a note in the evening if you haven't practiced that day.", reminderCta: "Turn on reminders", greetingMorning: "Good morning", greetingDay: "Hello", greetingEvening: "Good evening",
     todayPlan: "Today's plan", planMinutes: "{n} minutes", startPlan: "Start today's session", continuePlan: "Continue today's session",
     planDone: "You've finished today's plan. Great consistency.", extra: "Extra practice",
     streak: "Day streak", dueReviews: "Reviews due", minutesToday: "Minutes today",
