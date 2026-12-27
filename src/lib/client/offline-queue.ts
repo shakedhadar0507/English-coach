@@ -79,6 +79,11 @@ export async function postOrQueue<T>(url: string, body: Record<string, unknown>,
   }
 }
 
+/** Forgets queued results and cached content on this device (account deleted). */
+export async function clearLocalData() {
+  for (const store of [STORE, "cache"]) try { await tx("readwrite", (s) => s.clear(), store); } catch { /* storage unavailable */ }
+}
+
 export async function cacheSet(key: string, value: unknown) {
   try { await tx("readwrite", (s) => s.put(value, key), "cache"); } catch { /* storage unavailable */ }
 }

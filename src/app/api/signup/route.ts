@@ -1,7 +1,10 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { withOwner } from "@/lib/server/db";
 import { createAuth } from "@/lib/server/auth";
 import { checkFormToken } from "@/lib/server/form-token";
+import { mailConfigured } from "@/lib/server/mail";
+import { sendVerification } from "@/lib/server/services/account";
 import { clientIp, withinLimit } from "@/lib/server/rate-limit";
 
 /**
@@ -52,5 +55,7 @@ export async function POST(req: Request) {
     }
     return Response.json({ error: "signup_failed" }, { status: 400 });
   }
+  // The account works right away; a failed email only means they can ask for another one later.
+  if (mailConfigured()) after(() => sendVerification(body.email).catch((e) => console.error("verification email failed", (e as Error).message)));
   return Response.json({ ok: true });
 }

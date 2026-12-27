@@ -32,7 +32,10 @@ Open the app URL in Safari → Share → Add to Home Screen → Add. Notificatio
 Home Screen (iOS 16.4+), then enabling them in Settings inside the app.
 
 ## Operations
-- Password reset: `npm run owner:reset-password -- --email <email>` (signs out all sessions).
+- Account emails (free): turn on 2-Step Verification for the Gmail address that will send them, create an app password at
+  https://myaccount.google.com/apppasswords, and set `SMTP_USER` and `SMTP_PASSWORD`. Changing that Google password revokes the
+  app password. Any other SMTP provider works through `SMTP_HOST`, `SMTP_PORT` and `MAIL_FROM`.
+- Password reset without email: `npm run owner:reset-password -- --email <email>` (signs out all sessions).
 - Content update: edit `content/`, `npm run content:validate`, `npm run content:seed`.
 - Backups: Neon free tier keeps a short point-in-time restore window; use `GET /api/data/export` for a personal JSON backup.
 

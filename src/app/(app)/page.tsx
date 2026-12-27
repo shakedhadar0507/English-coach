@@ -2,12 +2,14 @@ import Link from "next/link";
 import { BookOpenText, Check, ChevronLeft, ChevronRight, Ear, Flame, Keyboard, ListChecks, Mic, MessagesSquare, RotateCcw, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/server/session";
 import { homeStats } from "@/lib/server/services/stats";
-import { getDaily } from "@/lib/server/services/daily";
+import { getDaily, MAX_TOPICS } from "@/lib/server/services/daily";
 import { getT } from "@/lib/server/locale";
 import { TOPICS } from "../../../content/topics/meta";
 import { READINGS } from "../../../content/topics/readings";
 import { cn } from "@/components/ui";
 import { ReminderCard } from "@/components/reminder-card";
+import { mailConfigured } from "@/lib/server/mail";
+import { VerifyEmail } from "@/components/verify-email";
 import { vapidPublicKey } from "@/lib/server/push";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +46,7 @@ export default async function HomePage() {
       </header>
 
       <ReminderCard publicKey={publicKey} />
+      {!user.emailVerified && mailConfigured() && <VerifyEmail email={user.email} />}
 
       {/* Daily practice hero */}
       <section className="hero-gradient rounded-[1.75rem] p-5 shadow-lg flex flex-col gap-4" data-daily-card>
@@ -93,7 +96,7 @@ export default async function HomePage() {
       {topicMeta.length > 0 && (
         <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <h2 className="font-bold">{t.topics.selected.replace("{n}", String(topicMeta.length))}</h2>
+            <h2 className="font-bold">{t.topics.selected.replace("{n}", String(topicMeta.length)).replace("{max}", String(MAX_TOPICS))}</h2>
             <Link href="/topics" className="text-sm font-bold text-primary" data-edit-topics>{t.topics.edit}</Link>
           </div>
           <ul className="flex flex-wrap gap-1.5">

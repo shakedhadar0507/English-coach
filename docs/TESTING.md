@@ -2,9 +2,9 @@
 
 | Suite | Command | What it covers | Last result |
 |---|---|---|---|
-| Unit | `npm test` | grading/normalization, FSRS scheduling + mastery rule, adaptive placement, daily plan, streaks, cost estimates | 59/59 pass |
-| DB security (integration) | `TEST_DATABASE_ADMIN_URL=postgres://… npm run test:integration` | RLS isolation between two users, hidden answer keys, auth tables not readable, idempotent attempts/reviews, optimistic concurrency, budget reservation under concurrency, sign-up allow-list | 14/14 pass |
-| E2E (iPhone 13 viewport, Hebrew) | see below | sign-in redirect + 401s, sign-up blocked, wrong password, onboarding + full adaptive placement, all main screens render without errors, complete a lesson, learn vocabulary, coach disabled state, theme + language persistence, PWA manifest/SW, automated sign-ups refused, content security policy | 19/19 pass |
+| Unit | `npm test` | grading/normalization, FSRS scheduling + mastery rule, adaptive placement, daily plan, streaks, cost estimates | 62/62 pass |
+| DB security (integration) | `TEST_DATABASE_ADMIN_URL=postgres://… npm run test:integration` | RLS isolation between two users, hidden answer keys, auth tables not readable, idempotent attempts/reviews, optimistic concurrency, budget reservation under concurrency, sign-up allow-list | 15/15 pass |
+| E2E (iPhone 13 viewport, Hebrew) | see below | sign-in redirect + 401s, sign-up blocked, wrong password, onboarding + full adaptive placement, all main screens render without errors, complete a lesson, learn vocabulary, coach disabled state, theme + language persistence, PWA manifest/SW, automated sign-ups refused, email confirmation, password reset, account deletion, content security policy | 25/25 pass |
 | AI flow (mock provider, $0) | see below | writing feedback with grounding (invented issue dropped), coach start/turn/idempotent retry/end feedback, budget cap → `budget_exceeded`, cross-origin write → 403, cap > $15 rejected | pass |
 | Data export/delete (API) | `node tests/api/data-flow.mjs` (server on :3100) | export has all tables and no answer keys, delete needs confirmation, data removed, onboarding reset | pass |
 | Type check / lint / build | `npm run typecheck`, `npm run lint`, `npm run build` | | pass (lint: warnings only) |
@@ -15,8 +15,9 @@
 createdb ec_e2e && export DATABASE_URL=postgres://…/ec_e2e AUTH_SECRET=$(openssl rand -base64 32) APP_URL=http://localhost:3100
 npm run db:migrate && npm run content:seed
 E2E_ALLOW_RESET=yes npm run e2e:reset      # removes all accounts, re-creates owner@example.com / TestPassword123
-npm run build && PORT=3100 npm start &
-npm run test:e2e
+npm run build
+SMTP_HOST=127.0.0.1 SMTP_PORT=2525 SMTP_USER=test@example.com SMTP_PASSWORD=test PORT=3100 npm start &
+E2E_SMTP_PORT=2525 npm run test:e2e        # without E2E_SMTP_PORT the email tests are skipped
 ```
 The sign-in endpoint is rate-limited (5/min) in production mode, so the suite signs in once and reuses the session.
 
@@ -30,6 +31,7 @@ node tests/ai/ai-flow.mjs
 
 ## Not covered by automated tests
 - Real speech recognition / synthesis (needs a real device and microphone).
+- Delivery of real emails through Gmail (tests use a local stand-in, `tests/e2e/smtp-sink.ts`).
 - Real push delivery to an iPhone (needs deployed HTTPS + VAPID keys).
 - A real AI provider's output quality.
 - Offline replay of the IndexedDB outbox (logic exists; only manual testing so far).
