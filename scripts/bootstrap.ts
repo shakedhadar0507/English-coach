@@ -1,5 +1,6 @@
 /**
- * Runs before the server starts on Render (see render.yaml startCommand):
+ * Runs at the start of every Vercel build (see vercel.json buildCommand), on the production database or,
+ * for preview deployments, on the separate demo database (see src/lib/database-url.ts):
  *   1. applies pending migrations,
  *   2. seeds content when the bundle checksum is new,
  *   3. creates the owner account once, if OWNER_EMAIL and OWNER_PASSWORD are set
@@ -10,6 +11,7 @@ import { Pool } from "pg";
 import { migrate } from "./migrate";
 import { seedContent } from "./content-seed";
 import { createAuth } from "../src/lib/server/auth";
+import { databaseUrl } from "../src/lib/database-url";
 
 async function ensureOwner(url: string) {
   const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
@@ -28,10 +30,7 @@ async function ensureOwner(url: string) {
 }
 
 async function main() {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL missing");
-  // Preview deployments share the production database: never migrate or reseed it from a preview build.
-  if (process.env.VERCEL_ENV === "preview") { console.log("preview build: database bootstrap skipped"); return; }
+  const url = databaseUrl();
   await migrate(url);
   await seedContent(url);
   await ensureOwner(url);

@@ -10,12 +10,18 @@ import { bundle, categories, levels } from "../content";
 import { validateBundle } from "../content/validate";
 import type { Exercise } from "../content/schema";
 
+/** Runs items concurrently, a bounded number at a time. Each item's own queries keep their order. */
+async function inBatches<T>(items: readonly T[], run: (item: T, index: number) => Promise<void>, size = 200) {
+  for (let i = 0; i < items.length; i += size) await Promise.all(items.slice(i, i + size).map((item, j) => run(item, i + j)));
+}
+
 export async function seedContent(connectionString: string, label?: string, log = console.log) {
   const { issues, checksum, counts, parsed } = validateBundle(bundle);
   const errors = issues.filter((i) => i.severity === "error");
   if (errors.length) throw new Error(`Content validation failed with ${errors.length} errors; run npm run content:validate`);
 
-  const client = new Client({ connectionString });
+  // pipeline: queries go out without waiting for the previous answer, so a distant database does not slow the seed down.
+  const client = new Client({ connectionString, pipeline: true });
   await client.connect();
   const q = (sql: string, params: unknown[] = []) => client.query(sql, params);
   try {
@@ -60,7 +66,7 @@ export async function seedContent(connectionString: string, label?: string, log 
     }
 
     const vocabIds = new Map<string, string>();
-    for (const v of parsed.vocabulary) {
+    await inBatches(parsed.vocabulary, async (v) => {
       const { rows } = await q(`insert into public.vocabulary (lemma, part_of_speech, level, ipa_us, tags, synonyms, antonyms, related)
         values ($1,$2,$3,$4,$5,$6,$7,$8)
         on conflict (lower(lemma), part_of_speech) where owner_id is null do update set level=excluded.level, ipa_us=excluded.ipa_us,
@@ -68,16 +74,14 @@ export async function seedContent(connectionString: string, label?: string, log 
         returning id`, [v.lemma, v.pos, v.level, v.ipa ?? null, v.tags, v.synonyms, v.antonyms, v.related]);
       const id = rows[0].id as string;
       vocabIds.set(v.lemma.toLowerCase(), id);
-      await q("delete from public.vocabulary_examples where vocabulary_id = $1", [id]);
-      await q("delete from public.vocabulary_meanings where vocabulary_id = $1", [id]);
-      for (const [i, m] of v.meanings.entries()) {
-        await q(`insert into public.vocabulary_meanings (vocabulary_id, sense_order, definition_en, translations_he, usage_note_he, register) values ($1,$2,$3,$4,$5,$6)`,
-          [id, i + 1, m.en, m.he, m.note_he ?? null, m.register ?? null]);
-      }
-      for (const e of v.examples) {
-        await q("insert into public.vocabulary_examples (vocabulary_id, sentence_en, translation_he) values ($1,$2,$3)", [id, e.en, e.he ?? null]);
-      }
-    }
+      await Promise.all([
+        q("delete from public.vocabulary_examples where vocabulary_id = $1", [id]),
+        q("delete from public.vocabulary_meanings where vocabulary_id = $1", [id]),
+        ...v.meanings.map((m, i) => q(`insert into public.vocabulary_meanings (vocabulary_id, sense_order, definition_en, translations_he, usage_note_he, register) values ($1,$2,$3,$4,$5,$6)`,
+          [id, i + 1, m.en, m.he, m.note_he ?? null, m.register ?? null])),
+        ...v.examples.map((e) => q("insert into public.vocabulary_examples (vocabulary_id, sentence_en, translation_he) values ($1,$2,$3)", [id, e.en, e.he ?? null])),
+      ]);
+    });
 
     const listeningIds = new Map<string, string>();
     for (const l of parsed.listening) {
@@ -131,7 +135,7 @@ export async function seedContent(connectionString: string, label?: string, log 
               on conflict (slug) do update set unit_id=excluded.unit_id, kind=excluded.kind, title_en=excluded.title_en, title_he=excluded.title_he, intro_en=excluded.intro_en,
                 intro_he=excluded.intro_he, estimated_minutes=excluded.estimated_minutes, sort=excluded.sort, status='approved', content_version_id=excluded.content_version_id
               returning id`, [unit.id, l.slug, l.kind, l.title_en, l.title_he, l.intro_en, l.intro_he, l.minutes, li, vid]);
-            for (const [ei, ex] of l.exercises.entries()) {
+            await inBatches(l.exercises, async (ex, ei) => {
               const refs = exerciseRefs(ex);
               const { rows: [exRow] } = await q(`insert into public.exercises (slug, lesson_id, type, skill, level, prompt, explanation_en, explanation_he, grammar_topic_id, vocabulary_id, listening_material_id, sort, status, content_version_id)
                 values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'approved',$13)
@@ -142,7 +146,7 @@ export async function seedContent(connectionString: string, label?: string, log 
                 [`${l.slug}-${ex.id ?? ei + 1}`, lesson.id, ex.type, ex.skill, u.level, JSON.stringify(publicPrompt(ex)), ex.explanation_en, ex.explanation_he, refs.grammar, refs.vocab, refs.listening, ei, vid]);
               await q("insert into public.exercise_keys (exercise_id, answer) values ($1,$2) on conflict (exercise_id) do update set answer = excluded.answer",
                 [exRow.id, JSON.stringify(ex.answer)]);
-            }
+            });
           }
         }
       }

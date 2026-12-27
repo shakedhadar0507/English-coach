@@ -41,7 +41,16 @@ Render's free instance sleeps after 15 idle minutes, and its 750 free hours are 
 Vercel runs the app as serverless functions, so there is no sleeping server.
 1. Import the GitHub repository at https://vercel.com/new (framework is detected; `vercel.json` sets the build to
    `npm run bootstrap && npm run build`, so migrations and content seeding run on every deploy, region `pdx1` next to Neon).
-2. Environment variables (Production and Preview): `DATABASE_URL` (Neon pooled URL), `AUTH_SECRET`, `AI_PROVIDER=none`,
+2. Environment variables (Production): `DATABASE_URL` (Neon pooled URL), `AUTH_SECRET`, `AI_PROVIDER=none`,
    `AI_FEATURE_REALTIME=false`. `APP_URL` is optional: without it the app uses `VERCEL_PROJECT_PRODUCTION_URL`.
 3. Hobby limits that matter here: cron jobs run at most once a day, a function may run up to about 60 seconds,
    and the plan is for personal non-commercial use.
+
+### Preview deployments use their own database
+Every pull request gets a preview address. Previews never touch production data: `src/lib/database-url.ts` lets a preview
+deployment use only `PREVIEW_DATABASE_URL`, and the build fails if that variable is missing or points at the production database.
+- Database: the Neon project `english-coach-demo` (free plan), with no real accounts in it.
+- Vercel: `PREVIEW_DATABASE_URL` (Preview only) = the pooled URL of that project. `AUTH_SECRET` must also be set for Preview.
+- The preview build migrates and seeds the demo database, so migrations are exercised before they reach production.
+- All previews share it. If a migration was edited after a preview applied it, the build stops with "was modified after being
+  applied": drop and re-create the demo database, or add a new migration file instead.
