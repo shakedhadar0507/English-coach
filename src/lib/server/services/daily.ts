@@ -186,6 +186,14 @@ export async function completeReading(userId: string, slug: string) {
   });
 }
 
+/** Every short reading the learner has ever finished, not only today's. */
+export async function completedReadings(userId: string): Promise<string[]> {
+  return withUser(userId, async (db) => {
+    const { rows } = await db.query("select distinct unnest(bonus_readings) as slug from daily_practice where user_id = private.uid()");
+    return rows.map((r) => r.slug as string);
+  });
+}
+
 /** Days with a completed daily practice, in local dates. */
 export async function completedDays(db: Db): Promise<string[]> {
   const { rows } = await db.query("select day::text from daily_practice where user_id = private.uid() and completed_at is not null order by day");

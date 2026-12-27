@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Ear, Keyboard, ListChecks, Mic, PartyPopper, Square, Volume2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Ear, Keyboard, ListChecks, Mic, PartyPopper, Square, Volume2, X } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { Button, ButtonLink, Notice, cn } from "@/components/ui";
 import { speak, type Accent } from "@/lib/client/speech";
 import { sfx } from "@/lib/client/sfx";
 import { canRecord, deviceRecognition, recognizeOnce, recordClip } from "@/lib/client/word-speech";
+import { useVisibleArea } from "@/lib/client/use-visible-area";
 import { gradeSpoken, gradeTyped } from "@/lib/learning/daily-grade";
 
 type Stage = "choice" | "listen" | "write" | "speak";
@@ -50,15 +51,24 @@ export function DailyRunner({ words, doneStages, accent, rate, speechFallback, s
   const { t } = useI18n();
   const router = useRouter();
   const [done, setDone] = useState<Stage[]>(doneStages);
-  const stage = STAGES.find((s) => !done.includes(s)) ?? null;
+  // Steps the learner put off (e.g. listening in a quiet place). They stay open for the rest of the day.
+  const [skipped, setSkipped] = useState<Stage[]>([]);
+  const pending = STAGES.filter((s) => !done.includes(s));
+  const stage = pending.find((s) => !skipped.includes(s)) ?? null;
   const [started, setStarted] = useState(false);
 
-  if (!stage) return <Finished streak={streak} />;
+  const skip = () => {
+    if (!stage) return;
+    setSkipped((s) => [...s, stage]); setStarted(false); window.scrollTo({ top: 0 });
+  };
+
+  if (!pending.length) return <Finished streak={streak} />;
+  if (!stage) return <StagesLeft done={done} pending={pending} onPick={(s) => { setSkipped((x) => x.filter((y) => y !== s)); setStarted(true); }} />;
   if (!started) {
-    return <StageIntro stage={stage} done={done} onStart={() => setStarted(true)} />;
+    return <StageIntro stage={stage} done={done} onStart={() => setStarted(true)} onSkip={skip} />;
   }
   return (
-    <StageRun key={stage} stage={stage} words={words} accent={accent} rate={rate} speechFallback={speechFallback}
+    <StageRun key={stage} stage={stage} words={words} accent={accent} rate={rate} speechFallback={speechFallback} onSkipStage={skip}
       onComplete={(s) => {
         const next = [...new Set([...done, s])];
         setDone(next); setStarted(false); window.scrollTo({ top: 0 });
@@ -89,7 +99,23 @@ function StageMap({ done, current }: { done: Stage[]; current: Stage | null }) {
   );
 }
 
-function StageIntro({ stage, done, onStart }: { stage: Stage; done: Stage[]; onStart: () => void }) {
+/** Shown when only skipped steps remain: pick one to finish now, or come back later today. */
+function StagesLeft({ done, pending, onPick }: { done: Stage[]; pending: Stage[]; onPick: (s: Stage) => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-col gap-6 pt-2" data-stages-left>
+      <h1 className="text-xl font-extrabold">{t.daily.laterTitle}</h1>
+      <StageMap done={done} current={null} />
+      <p className="text-muted">{t.daily.laterBody}</p>
+      <div className="flex flex-col gap-3">
+        {pending.map((s) => <Button key={s} block onClick={() => onPick(s)} data-start-stage={s}>{t.daily.doStage.replace("{s}", t.daily.stages[s])}</Button>)}
+        <ButtonLink href="/" variant="secondary" block>{t.daily.backHome}</ButtonLink>
+      </div>
+    </div>
+  );
+}
+
+function StageIntro({ stage, done, onStart, onSkip }: { stage: Stage; done: Stage[]; onStart: () => void; onSkip: () => void }) {
   const { t } = useI18n();
   const st = STAGE_STYLE[stage];
   const Icon = st.icon;
@@ -106,21 +132,26 @@ function StageIntro({ stage, done, onStart }: { stage: Stage; done: Stage[]; onS
         <p className="text-muted">{t.daily.stageDesc[stage]}</p>
       </div>
       <Button block onClick={onStart} data-start-stage={stage}>{done.length ? t.daily.continue : t.daily.start}</Button>
+      <Button block variant="secondary" onClick={onSkip} data-skip-stage>{t.daily.skipStageLong}</Button>
       <p className="text-center text-xs text-muted">{t.daily.streakNote}</p>
     </div>
   );
 }
 
-function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exitLabel }: {
-  stage: Stage; words: Word[]; accent: Accent; rate: number; speechFallback: boolean; onComplete: (s: Stage) => void; exitLabel: string;
+function StageRun({ stage, words, accent, rate, speechFallback, onComplete, onSkipStage, exitLabel }: {
+  stage: Stage; words: Word[]; accent: Accent; rate: number; speechFallback: boolean; onComplete: (s: Stage) => void; onSkipStage: () => void; exitLabel: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const initial = useMemo(() => buildQueue(words), [words]);
   const [queue, setQueue] = useState<Q[]>(initial);
   const [answered, setAnswered] = useState(0);
   const [result, setResult] = useState<null | { ok: boolean; picked?: string; heard?: string; marked?: boolean; overridden?: boolean }>(null);
+  const [flipped, setFlipped] = useState(false); // the prompt currently shows its translation
+  const [peeked, setPeeked] = useState(false); // the translation was seen before answering
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
+  // Typing: the step lives in the area above the keyboard, so the phone never scrolls the page.
+  const area = useVisibleArea(stage === "write");
   const wrong = useRef(new Set<string>());
   const q = queue[0];
   const total = initial.length;
@@ -132,6 +163,7 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
   function finishQuestion(ok: boolean, extra: { picked?: string; heard?: string } = {}) {
     const marked = !ok && !wrong.current.has(q.word.id);
     setResult({ ok, ...extra, marked });
+    if (peeked) wrong.current.add(q.word.id); // looked up: comes back for review like a mistake
     if (ok) sfx.correct(); else { sfx.wrong(); wrong.current.add(q.word.id); }
   }
 
@@ -151,13 +183,15 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
 
+  // A wrong answer comes back at the end of the step (speaking: once, so a recognizer problem can't trap the learner).
+  // A right answer after peeking comes back once too.
+  const comesBack = !!result && !!q && (result.ok ? peeked && q.tries < 1 : stage !== "speak" || q.tries < 1);
+
   async function next() {
-    const ok = result?.ok;
-    setResult(null);
+    setResult(null); setFlipped(false); setPeeked(false);
     const rest = queue.slice(1);
-    // A wrong answer comes back at the end of the step (speaking: once, so a recognizer problem can't trap the learner).
-    const requeue = !ok && (stage !== "speak" || q.tries < 1) ? [{ ...q, tries: q.tries + 1, options: shuffle(q.options) }] : [];
-    if (ok || !requeue.length) setAnswered((n) => n + 1);
+    const requeue = comesBack ? [{ ...q, tries: q.tries + 1, options: shuffle(q.options) }] : [];
+    if (!requeue.length) setAnswered((n) => n + 1);
     const nextQueue = [...rest, ...requeue];
     if (nextQueue.length) { setQueue(nextQueue); window.scrollTo({ top: 0 }); return; }
     setSaving(true); setError(false); setQueue([]);
@@ -175,9 +209,14 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
   const promptLang: "en" | "he" = q.dir === "he2en" ? "he" : "en";
   const promptVoice = promptLang === "he" ? q.word.heSpeak ?? promptText : promptText;
   const st = STAGE_STYLE[stage];
+  const typing = stage === "write";
+  const SkipIcon = locale === "he" ? ChevronLeft : ChevronRight;
+  // Pressing a button must not take focus from the answer field, or the keyboard would close and reopen.
+  const keepFocus = typing ? (e: React.MouseEvent) => e.preventDefault() : undefined;
 
   return (
-    <div className="flex flex-col gap-5 pt-1 pb-40" data-qkey={q.key + "-" + q.tries}>
+    <div className={cn("flex flex-col", typing ? "fixed inset-x-0 z-40 mx-auto max-w-3xl gap-3 overflow-y-auto overscroll-contain bg-surface px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3" : "gap-5 pt-1 pb-40")}
+      style={typing ? { top: area?.top ?? 0, height: area ? area.height : "100dvh" } : undefined} data-qkey={q.key + "-" + q.tries}>
       <div className="flex items-center gap-3">
         <Link href="/" className="p-1.5 rounded-full text-muted hover:bg-card" aria-label={exitLabel}><X size={24} /></Link>
         <div className="flex-1 h-3 rounded-full bg-border overflow-hidden" role="progressbar" aria-label={t.daily.progressLabel} aria-valuemin={0} aria-valuemax={total} aria-valuenow={answered}>
@@ -186,20 +225,34 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
         <span className={cn("text-xs font-bold rounded-full px-2.5 py-1", st.bg, st.text)}>{t.daily.stages[stage]}</span>
       </div>
 
+      <div className="flex items-center justify-between gap-3">
       <p className="font-bold text-muted" data-instruction>
         {stage === "choice" ? (q.dir === "he2en" ? t.daily.pickEn : t.daily.pickHe)
           : stage === "listen" ? (q.dir === "he2en" ? t.daily.pickEn : t.daily.pickHe)
           : stage === "write" ? (q.dir === "he2en" ? t.daily.typeEn : t.daily.typeHe)
           : (q.dir === "he2en" ? t.daily.sayEn : t.daily.sayHe)}
       </p>
+        <button type="button" onClick={onSkipStage} disabled={saving} data-skip-stage
+          className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border bg-card px-3 py-2 text-sm font-semibold text-muted active:scale-95 transition-transform">
+          {t.daily.skipStage} <SkipIcon size={16} aria-hidden />
+        </button>
+      </div>
 
       {stage === "listen" ? (
         <ListenPrompt key={"p" + q.key + q.tries} text={promptText} lang={promptLang} reveal={!!result} onPlay={() => say(promptVoice, promptLang)} />
       ) : (
-        <div className="rounded-3xl bg-card border border-border p-6 text-center flex flex-col items-center gap-2" data-prompt>
-          <span className="text-3xl font-extrabold" dir={promptLang === "he" ? "rtl" : "ltr"} lang={promptLang}>{promptText}</span>
-          {promptLang === "en" && (
-            <button type="button" onClick={() => say(promptText, "en")} className="inline-flex items-center gap-1 text-sm text-primary font-semibold p-1" aria-label={t.daily.tapToHear}>
+        <div className={cn("rounded-3xl bg-card border border-border text-center flex flex-col items-center", typing ? "p-3 gap-1" : "p-6 gap-2")} data-prompt data-flipped={flipped || undefined}>
+          <button type="button" key={flipped ? "back" : "front"} onMouseDown={keepFocus} data-flip
+            onClick={() => { if (!result) setPeeked(true); setFlipped((f) => !f); }}
+            className={cn("w-full rounded-2xl px-2 py-1 flex flex-col items-center gap-1", flipped && "bg-primary-bg text-primary", (flipped || peeked) && "animate-flip")}>
+            {flipped
+              ? <span className="text-3xl font-extrabold" dir={ans.lang === "he" ? "rtl" : "ltr"} lang={ans.lang}>{ans.shown}</span>
+              : <span className="text-3xl font-extrabold" dir={promptLang === "he" ? "rtl" : "ltr"} lang={promptLang}>{promptText}</span>}
+            <span className="text-xs font-normal text-muted">{flipped ? t.daily.peekBack : t.daily.peek}</span>
+          </button>
+          {/* When typing, the row keeps its place for Hebrew prompts too, so the field below never moves. */}
+          {(promptLang === "en" || typing) && (
+            <button type="button" onMouseDown={keepFocus} onClick={() => say(promptText, "en")} className={cn("inline-flex items-center gap-1 text-sm text-primary font-semibold p-1", promptLang !== "en" && "invisible")} aria-label={t.daily.tapToHear}>
               <Volume2 size={18} /> {t.daily.tapToHear}
             </button>
           )}
@@ -210,7 +263,7 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
         <Options key={"o" + q.key + q.tries} options={q.options} correct={ans.shown} lang={ans.lang} result={result}
           onPick={(o) => { if (result) return; finishQuestion(o === ans.shown, { picked: o }); if (ans.lang === "en") say(ans.shown, "en"); }} />
       )}
-      {stage === "write" && <TypeAnswer key={"t" + q.key + q.tries} lang={ans.lang} disabled={!!result} onSubmit={(v) => { const ok = gradeTyped(v, ans.accepted, ans.lang); finishQuestion(ok, { picked: v }); if (ans.lang === "en") say(ans.shown, "en"); }} />}
+      {stage === "write" && <TypeAnswer question={q.key + q.tries} lang={ans.lang} locked={!!result} onNext={next} onSubmit={(v) => { const ok = gradeTyped(v, ans.accepted, ans.lang); finishQuestion(ok, { picked: v }); if (ans.lang === "en") say(ans.shown, "en"); }} />}
       {stage === "speak" && <SpeakAnswer key={"s" + q.key + q.tries} lang={ans.lang} disabled={!!result} fallback={speechFallback}
         onResult={(alts) => finishQuestion(gradeSpoken(alts, ans.accepted, ans.lang), { heard: alts[0] ?? "" })}
         onSkip={() => finishQuestion(false)} />}
@@ -218,7 +271,8 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
       {error && <Notice tone="danger">{t.common.error}</Notice>}
 
       {result && (
-        <div className={cn("fixed inset-x-0 bottom-0 z-[70] p-4 pb-6 safe-bottom rounded-t-3xl", result.ok ? "bg-success-bg border-t-2 border-success-brand" : "bg-danger-bg border-4 border-b-0 border-danger shadow-2xl")} data-feedback={result.ok ? "correct" : "wrong"}>
+        <div style={typing && area ? { bottom: "auto", top: area.top + area.height, transform: "translateY(-100%)", maxHeight: area.height } : undefined}
+          className={cn("fixed inset-x-0 bottom-0 z-[70] max-h-dvh overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] rounded-t-3xl", result.ok ? "bg-success-bg border-t-2 border-success-brand" : "bg-danger-bg border-4 border-b-0 border-danger shadow-2xl")} data-feedback={result.ok ? "correct" : "wrong"}>
           <div className="mx-auto max-w-3xl flex flex-col gap-3">
             <div className="flex items-start gap-3">
               <span className={cn("grid place-items-center h-10 w-10 shrink-0 rounded-full text-white", result.ok ? "bg-success-brand" : "bg-danger")}>{result.ok ? <Check size={22} strokeWidth={3} /> : <X size={22} strokeWidth={3} />}</span>
@@ -238,7 +292,7 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
                 {result.heard !== undefined && result.heard !== "" && <p className="text-sm text-muted">{t.daily.youSaid} <span dir="auto">{result.heard}</span></p>}
                 <p className="text-sm mt-1"><span dir="ltr" lang="en" className="font-bold">{q.word.lemma}</span> · <span dir="rtl">{q.word.he.slice(0, 2).join(" / ")}</span></p>
                 {q.word.example && <p className="text-sm text-muted" dir="ltr" lang="en">{q.word.example}</p>}
-                {!result.ok && stage !== "speak" && <p className="text-xs text-muted mt-1">{t.daily.willReturn}</p>}
+                {comesBack && <p className="text-xs text-muted mt-1">{t.daily.willReturn}</p>}
                 {result.overridden && <p className="text-xs text-muted mt-1">{t.daily.overridden}</p>}
               </div>
               <button type="button" onClick={() => say(q.word.lemma, "en")} className="p-2 rounded-full bg-card text-primary shrink-0" aria-label={t.daily.hearAgain}><Volume2 size={20} /></button>
@@ -246,7 +300,7 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, exit
             {!result.ok && stage === "speak" && result.heard && (
               <Button block variant="secondary" onClick={overrideCorrect} data-override>{t.daily.iWasRight}</Button>
             )}
-            <Button block variant={result.ok ? "success" : "danger"} onClick={next} disabled={saving} data-next>{saving ? t.common.loading : t.daily.next}</Button>
+            <Button block variant={result.ok ? "success" : "danger"} onMouseDown={keepFocus} onClick={next} disabled={saving} data-next>{saving ? t.common.loading : t.daily.next}</Button>
           </div>
         </div>
       )}
@@ -292,18 +346,23 @@ function Options({ options, correct, lang, result, onPick }: { options: string[]
   );
 }
 
-function TypeAnswer({ lang, disabled, onSubmit }: { lang: "en" | "he"; disabled: boolean; onSubmit: (v: string) => void }) {
+/**
+ * One input for the whole step: it is never disabled or re-created between questions,
+ * so the phone keyboard stays open and the screen doesn't jump.
+ */
+function TypeAnswer({ question, lang, locked, onSubmit, onNext }: { question: string; lang: "en" | "he"; locked: boolean; onSubmit: (v: string) => void; onNext: () => void }) {
   const { t } = useI18n();
-  const [v, setV] = useState("");
+  const [answer, setAnswer] = useState({ question, text: "" });
+  const v = answer.question === question ? answer.text : "";
   const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => { ref.current?.focus(); }, []);
+  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
   return (
-    <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (v.trim() && !disabled) onSubmit(v); }}>
-      <input ref={ref} value={v} onChange={(e) => setV(e.target.value)} disabled={disabled} data-answer-input
+    <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (locked) onNext(); else if (v.trim()) onSubmit(v); }}>
+      <input ref={ref} value={v} onChange={(e) => { if (!locked) setAnswer({ question, text: e.target.value }); }} data-answer-input
         dir={lang === "he" ? "rtl" : "ltr"} lang={lang} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="done"
         placeholder={lang === "he" ? "כתוב כאן…" : "Type here…"}
-        className="w-full rounded-2xl border-2 border-border bg-card px-4 py-4 text-xl font-bold focus:border-success-brand focus:outline-none" />
-      <Button type="submit" variant="success" block disabled={disabled || !v.trim()} data-check>{t.daily.check}</Button>
+        className="w-full rounded-2xl border-2 border-border bg-card px-4 py-3 text-xl font-bold focus:border-success-brand focus:outline-none" />
+      <Button type="submit" variant="success" block disabled={locked || !v.trim()} onMouseDown={(e) => e.preventDefault()} data-check>{t.daily.check}</Button>
     </form>
   );
 }

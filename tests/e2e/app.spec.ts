@@ -157,6 +157,46 @@ test.describe.serial("English Coach", () => {
     expect(errors).toEqual([]);
   });
 
+  test("daily practice: a step can be put off, and a word flips to its translation", async () => {
+    const page = shared;
+    await page.goto("/daily");
+    // Put off every step from its intro or from inside it; nothing counts as done.
+    await page.locator("[data-skip-stage]").click();
+    await page.locator("[data-start-stage=listen]").click();
+    await page.locator("[data-play]").waitFor();
+    await page.locator("[data-skip-stage]").click();
+    await expect(page.locator("[data-start-stage=write]")).toBeVisible();
+    await page.locator("[data-skip-stage]").click();
+    await page.locator("[data-skip-stage]").click();
+    await expect(page.locator("[data-stages-left]")).toBeVisible();
+    await expect(page.locator("[data-start-stage]")).toHaveCount(4);
+    await expect(page.locator("[data-stage][data-done]")).toHaveCount(0);
+
+    // Typing: the step fills the visible area, the page stays still and the field keeps focus between questions.
+    const words = await dailyWords(page);
+    await page.locator("[data-start-stage=write]").click();
+    const input = page.locator("[data-answer-input]");
+    await expect(input).toBeFocused();
+    const top = (await input.boundingBox())!.y;
+    const front = (await page.locator("[data-flip] span").first().innerText()).trim();
+    const word = words.find((w) => w.lemma === front || w.he[0] === front)!;
+    const answer = word.lemma === front ? word.he[0] : word.lemma;
+    await page.locator("[data-flip]").click();
+    await expect(page.locator("[data-flip] span").first()).toHaveText(answer);
+    await expect(input).toBeFocused();
+    const qkey = await page.locator("[data-qkey]").getAttribute("data-qkey");
+    await page.keyboard.type(answer);
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-feedback=correct]")).toBeVisible();
+    // Looked up, so it doesn't count yet: it comes back at the end of the step.
+    await expect(page.locator(`[data-qkey="${qkey}"]`)).toHaveCount(0);
+    await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("");
+    expect(Math.abs((await input.boundingBox())!.y - top)).toBeLessThan(2);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test("daily practice: four steps, wrong answers come back, streak counts only when all are done", async () => {
     const page = shared;
     await page.goto("/");
@@ -186,6 +226,37 @@ test.describe.serial("English Coach", () => {
     await expect(page.locator('a[href^="/practice/vocabulary/word/"]').first()).toBeVisible();
   });
 
+  test("word review: right answers turn green and move on, wrong ones show the correction and wait", async () => {
+    const page = shared;
+    const words = await dailyWords(page);
+    await page.goto("/practice/vocabulary/review");
+    let wrongDone = false, rightDone = false;
+    for (let i = 0; i < 5 && !(wrongDone && rightDone); i++) {
+      await page.locator("[data-option]").first().waitFor();
+      const card = page.locator("[data-instruction]").locator("..");
+      const text = await card.innerText();
+      const opts = await page.locator("[data-option]").allInnerTexts();
+      const word = words.find((w) => opts.includes(w.lemma) || (text.includes(w.lemma) && opts.some((o) => w.he.includes(o))))!;
+      const right = opts.findIndex((o) => o === word.lemma || word.he.includes(o));
+      const fb = page.locator("[data-feedback]");
+      if (!wrongDone) {
+        await page.locator("[data-option]").nth((right + 1) % opts.length).click();
+        await expect(fb).toHaveAttribute("data-feedback", "wrong");
+        await expect(fb.locator("[data-correct-answer]")).toContainText(opts[right]);
+        await page.waitForTimeout(1500);
+        await expect(fb).toBeVisible(); // waits for the learner
+        await page.locator("[data-next]").click();
+        wrongDone = true;
+      } else {
+        await page.locator("[data-option]").nth(right).click();
+        await expect(fb).toHaveAttribute("data-feedback", "correct");
+        rightDone = true;
+      }
+      await expect(fb).toHaveCount(0); // moved on
+    }
+    expect(wrongDone && rightDone).toBe(true);
+  });
+
   test("bonus reading: translation, questions with right/wrong marks, no effect on streak", async () => {
     const page = shared;
     await page.goto("/reading");
@@ -198,6 +269,10 @@ test.describe.serial("English Coach", () => {
       await expect(cards.nth(i).locator("[data-state=correct]")).toHaveCount(1);
     }
     await expect(page.locator("[data-reading-done]")).toBeVisible();
+    await page.goto("/reading");
+    await expect(page.locator("[data-reading=garage-to-global]")).toHaveAttribute("data-read", "true");
+    await expect(page.locator("[data-reading-progress]")).toHaveAttribute("data-reading-progress", "1");
+    await expect(page.locator("[data-reading]").last()).toHaveAttribute("data-reading", "garage-to-global");
     await page.goto("/");
     await expect(page.locator("[data-streak]")).toHaveAttribute("data-streak", "1");
   });
