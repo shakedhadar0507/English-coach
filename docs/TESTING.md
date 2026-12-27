@@ -1,5 +1,9 @@
 # Testing
 
+`.github/workflows/checks.yml` runs on every pull request and on `main`: type check, lint, unit tests and content validation
+("Code and content"), the DB security suite ("Database security"), and a deployment-like bootstrap + build + E2E run
+("App end to end"). The AI flow and data export/delete scripts below print results without asserting them, so they stay manual.
+
 | Suite | Command | What it covers | Last result |
 |---|---|---|---|
 | Unit | `npm test` | grading/normalization, FSRS scheduling + mastery rule, adaptive placement, daily plan, streaks, cost estimates | 59/59 pass |

@@ -119,7 +119,7 @@ test.describe.serial("English Coach", () => {
     await page.getByLabel(/אימייל|Email/).fill(EMAIL);
     await page.getByLabel(/סיסמה|Password/).fill("not-the-password");
     await page.getByRole("button", { name: /^(כניסה|Sign in)$/ }).click();
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.locator("form").getByRole("alert")).toBeVisible();
   });
   test("onboarding: welcome, then choose topics", async () => {
     const page = shared;
@@ -366,7 +366,7 @@ test.describe.serial("English Coach", () => {
     await page.getByLabel(/אימייל|Email/).fill("stranger@example.com");
     await page.getByLabel(/סיסמה|Password/).fill("FriendPassword123");
     await page.getByRole("button", { name: /יצירת חשבון|Create account/ }).click();
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.locator("form").getByRole("alert")).toBeVisible();
     await page.getByLabel(/אימייל|Email/).fill("friend@example.com");
     await page.getByRole("button", { name: /יצירת חשבון|Create account/ }).click();
     await page.waitForURL(/\/onboarding/);

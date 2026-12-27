@@ -1,0 +1,79 @@
+name: Checks
+
+# The three job names below are required by the "Protect main" ruleset: renaming one blocks merging.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  code:
+    name: Code and content
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run content:validate
+
+  database:
+    name: Database security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres: &postgres
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - run: npm run test:integration
+        env:
+          TEST_DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+  e2e:
+    name: App end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres: *postgres
+    env:
+      # Throwaway values for a database that lives only as long as this job.
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      APP_URL: http://localhost:3100
+      AI_PROVIDER: none
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Migrate, seed and build exactly as the deployment does
+        run: npm run bootstrap && npm run build
+      - run: npm run e2e:reset
+        env: { E2E_ALLOW_RESET: "yes" }
+      - name: Start the app
+        run: |
+          PORT=3100 npm start > server.log 2>&1 &
+          timeout 60 sh -c 'until curl -sf http://localhost:3100/api/health; do sleep 1; done'
+      - run: npm run test:e2e
+      - name: Server log
+        if: failure()
+        run: cat server.log

@@ -1,5 +1,6 @@
 import "server-only";
 import { Pool, type PoolClient } from "pg";
+import { databaseUrl } from "@/lib/database-url";
 
 /**
  * Postgres access layer.
@@ -15,8 +16,7 @@ const globalForPool = globalThis as unknown as { __ecPool?: Pool };
 
 export function getPool(): Pool {
   if (!globalForPool.__ecPool) {
-    const connectionString = process.env.DATABASE_URL;
-    if (!connectionString) throw new Error("DATABASE_URL is not configured");
+    const connectionString = databaseUrl();
     globalForPool.__ecPool = new Pool({
       connectionString,
       max: Number(process.env.DATABASE_POOL_MAX ?? 5),
