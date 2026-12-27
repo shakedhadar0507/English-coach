@@ -34,6 +34,8 @@ Home Screen (iOS 16.4+), then enabling them in Settings inside the app.
 ## Operations
 - Password reset: `npm run owner:reset-password -- --email <email>` (signs out all sessions).
 - Content update: edit `content/`, `npm run content:validate`, `npm run content:seed`.
+  On Vercel the build does this. The seed sends rows in bulk and writes only the ones that changed (about 50 statements,
+  seconds rather than minutes), in one transaction, and existing rows keep their ids so learners' progress stays attached.
 - Backups: Neon free tier keeps a short point-in-time restore window; use `GET /api/data/export` for a personal JSON backup.
 
 ## Vercel (free Hobby plan, recommended: no cold-start wait)
