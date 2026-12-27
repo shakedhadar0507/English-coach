@@ -28,8 +28,7 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
   const [cards, setCards] = useState<ReviewCard[] | null>(null);
   const [i, setI] = useState(0);
   const [revealed, setRevealed] = useState(false);
-  const [typed, setTyped] = useState("");
-  const [result, setResult] = useState<{ correct: boolean; typo?: boolean } | null>(null);
+  const [result, setResult] = useState<{ correct: boolean } | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [stats, setStats] = useState({ done: 0, correct: 0 });
   const [error, setError] = useState(false);
@@ -46,28 +45,32 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
     if (finished && planItemId && stats.done > 0) postOrQueue("/api/plan/item", { itemId: planItemId }, newId("pi"));
   }, [finished, planItemId, stats.done]);
 
-  async function send(answer: Record<string, unknown>) {
+  // A right answer moves on by itself after a short moment; a wrong one waits for "Continue".
+  useEffect(() => {
+    if (!result?.correct) return;
+    const timer = setTimeout(next, 900);
+    return () => clearTimeout(timer);
+  }, [result]);
+
+  /** Counts the answer and saves it in the background, so the next word never waits for the network. */
+  function send(answer: Record<string, unknown>, correct: boolean) {
     if (!card) return;
-    const key = newId("r");
-    const res = await postOrQueue<{ correct: boolean; typo: boolean }>("/api/vocab/review", { vocabularyId: card.vocabulary_id, clientReviewId: key, expectedVersion: card.version, answer }, key);
-    const correct = res.ok ? res.data.correct : answer.mode === "flashcard" ? Number(answer.rating) >= 2 : false;
     setStats((s) => ({ done: s.done + 1, correct: s.correct + (correct ? 1 : 0) }));
-    return res.ok ? res.data : null;
+    const key = newId("r");
+    void postOrQueue("/api/vocab/review", { vocabularyId: card.vocabulary_id, clientReviewId: key, expectedVersion: card.version, answer }, key);
   }
 
-  async function rate(r: 1 | 2 | 3 | 4) { await send({ mode: "flashcard", rating: r }); next(); }
-  async function choose(choice: string) {
+  function rate(r: 1 | 2 | 3 | 4) { send({ mode: "flashcard", rating: r }, r >= 2); next(); }
+  function choose(choice: string) {
     if (picked) return;
     setPicked(choice);
     const c = card!;
     const local = c.mode === "production" ? choice.toLowerCase() === c.lemma.toLowerCase() : c.meanings.some((m) => m.translations_he.includes(choice));
     (local ? sfx.correct : sfx.wrong)();
-    const d = await send(c.mode === "production" ? { mode: "production", typed: choice } : { mode: "recognition", choice });
-    setResult({ correct: d?.correct ?? local });
-    setRevealed(true);
+    send(c.mode === "production" ? { mode: "production", typed: choice } : { mode: "recognition", choice }, local);
+    setResult({ correct: local });
   }
-  async function produce() { const d = await send({ mode: "production", typed }); setResult({ correct: !!d?.correct, typo: d?.typo }); setRevealed(true); }
-  function next() { setI((x) => x + 1); setRevealed(false); setTyped(""); setResult(null); setPicked(null); window.scrollTo({ top: 0 }); }
+  function next() { setI((x) => x + 1); setRevealed(false); setResult(null); setPicked(null); window.scrollTo({ top: 0 }); }
   const say = () => card && speak(card.lemma, { accent, rate: speechRate }).catch(() => {});
 
   if (error) return <Notice tone="danger">{t.common.error}</Notice>;
@@ -93,7 +96,7 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
   const blanked = example ? example.sentence_en.replace(new RegExp(c.lemma.split(" ")[0].slice(0, Math.max(3, c.lemma.split(" ")[0].length - 2)) + "\\w*", "i"), "_____") : "";
 
   return (
-    <div className="flex flex-col gap-4 pt-1">
+    <div className={cn("flex flex-col gap-4 pt-1", result && "pb-56")}>
       <div className="flex items-center gap-3">
         <ProgressBar value={i / cards.length} label={t.placement.progressLabel} />
         <span className="text-sm text-muted tabular-nums">{i + 1}/{cards.length}</span>
@@ -130,7 +133,7 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
                   {...(c.mode === "production" ? { dir: "ltr", lang: "en" } : { lang: "he" })}
                   className={cn("min-h-14 rounded-2xl border-2 border-b-4 px-4 py-3 text-start text-[17px] font-medium transition-all select-none active:translate-y-[2px] active:border-b-2 disabled:active:translate-y-0",
                     !picked && "border-border bg-card hover:border-accent",
-                    picked && isRight && "border-success bg-success-bg",
+                    picked && isRight && "border-success-brand bg-success-bg text-success font-bold",
                     picked && isPicked && !isRight && "border-danger bg-danger-bg",
                     picked && !isPicked && !isRight && "border-border bg-card opacity-60")}>
                   <span className="flex items-center justify-between gap-2">{o}
@@ -145,11 +148,6 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
 
         {revealed && (
           <div className="flex flex-col gap-3 border-t border-border pt-4">
-            {result && <p data-feedback={result.correct ? "correct" : "incorrect"} className={cn("font-extrabold text-xl", result.correct ? "text-success" : "text-danger")}>{result.correct ? t.player.correct : t.vocab.wrongWillReturn}</p>}
-            {c.mode === "production" && (
-              <div className="flex items-center gap-2"><En className="text-2xl font-bold">{c.lemma}</En>
-                <button type="button" onClick={say} aria-label={t.player.listen} className="text-primary p-2"><Volume2 /></button></div>
-            )}
             <div>
               {c.meanings.map((m, k) => (
                 <div key={k} className="mb-2">
@@ -159,7 +157,6 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
               ))}
             </div>
             {example && <div className="rounded-xl bg-surface p-3"><En block>{example.sentence_en}</En>{example.translation_he && locale === "he" && <p className="text-sm text-muted mt-1">{example.translation_he}</p>}</div>}
-            {c.mode === "flashcard" ? (
               <div>
                 <p className="text-sm font-semibold mb-1">{t.vocab.howWell}</p>
                 <p className="text-xs text-muted mb-2">{t.vocab.ratingHelp}</p>
@@ -170,10 +167,31 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
                   <Button variant="success" onClick={() => rate(4)} className="px-2">{t.vocab.easy}</Button>
                 </div>
               </div>
-            ) : <Button onClick={next}>{t.player.continue}</Button>}
           </div>
         )}
       </Card>
+
+      {result && (
+        <div className={cn("fixed inset-x-0 bottom-0 z-[70] max-h-dvh overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] rounded-t-3xl", result.correct ? "bg-success-bg border-t-2 border-success-brand" : "bg-danger-bg border-4 border-b-0 border-danger shadow-2xl")} data-feedback={result.correct ? "correct" : "wrong"} role="status">
+          <div className="mx-auto max-w-3xl flex flex-col gap-3">
+            <div className="flex items-start gap-3">
+              <span className={cn("grid place-items-center h-10 w-10 shrink-0 rounded-full text-white", result.correct ? "bg-success-brand" : "bg-danger")}>{result.correct ? <Check size={22} strokeWidth={3} /> : <X size={22} strokeWidth={3} />}</span>
+              <div className="flex-1 min-w-0">
+                <p className={cn("text-lg font-extrabold", result.correct ? "text-success" : "text-danger")}>{result.correct ? t.player.correct : t.vocab.wrongWillReturn}</p>
+                {!result.correct && (
+                  <p className="font-semibold mt-1" data-correct-answer>{t.daily.correctAnswer}{" "}
+                    <span dir={c.mode === "production" ? "ltr" : "rtl"} lang={c.mode === "production" ? "en" : "he"} className="inline-block font-extrabold rounded-lg border-2 border-success-brand bg-success-bg text-success px-2 py-0.5">{c.mode === "production" ? c.lemma : he[0]}</span>
+                  </p>
+                )}
+                <p className="text-sm mt-1"><En className="font-bold">{c.lemma}</En> · <span dir="rtl" lang="he">{he.slice(0, 2).join(" / ")}</span></p>
+                {example && <En block className="text-sm text-muted">{example.sentence_en}</En>}
+              </div>
+              <button type="button" onClick={say} className="p-2 rounded-full bg-card text-primary shrink-0" aria-label={t.player.listen}><Volume2 size={20} /></button>
+            </div>
+            {!result.correct && <Button block variant="danger" onClick={next} data-next>{t.player.continue}</Button>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

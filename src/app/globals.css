@@ -143,6 +143,10 @@ input, textarea, select {
 }
 .animate-pop { animation: pop-in 180ms ease-out; }
 
+/* A word card turning over to show its translation. */
+@keyframes flip-in { from { transform: perspective(600px) rotateY(90deg); } to { transform: perspective(600px) rotateY(0); } }
+.animate-flip { animation: flip-in 220ms ease-out; }
+
 @keyframes nav-progress { 0% { width: 0; } 30% { width: 45%; } 70% { width: 75%; } 100% { width: 92%; } }
 .nav-progress-run { animation: nav-progress 4s cubic-bezier(.1,.7,.3,1) forwards; }
 

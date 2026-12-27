@@ -224,7 +224,7 @@ advertisement|n|פרסומת/מודעה|I saw an advertisement on TV.
 campaign|n|קמפיין|The campaign reached a million people.
 audience|n|קהל|Know your audience.
 target audience|col|קהל יעד|Our target audience is young parents.
-awareness|n|מודעות|The campaign raised brand awareness.
+awareness|n|מודעות (ערנות לנושא)|The campaign raised brand awareness.
 content|n|תוכן|We publish new content every week.
 social media|col|רשתות חברתיות|Most of our customers find us on social media.
 influencer|n|משפיען/משפיענית|They paid an influencer to promote the product.

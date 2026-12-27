@@ -150,7 +150,7 @@ obstacle|n|מכשול|Every obstacle is a lesson.
 achieve|v|להשיג|You can achieve anything with hard work.
 connect the dots|id|לחבר את הנקודות|You can only connect the dots looking backwards.
 think big|id|לחשוב בגדול|Think big and start small.
-stay hungry|id|להישאר רעב|Stay hungry, stay foolish.
+stay hungry|id|לא לאבד את הרעב להצליח/להישאר רעב|Stay hungry, stay foolish.
 regret|n|חרטה|My biggest regret is not trying.
 legacy|n|מורשת|What legacy do you want to leave?
 wisdom|n|חוכמה|His words were full of wisdom.

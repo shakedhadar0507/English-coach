@@ -105,7 +105,7 @@ wealth|n|עושר|Wealth is built slowly.
 passive income|col|הכנסה פסיבית|Dividends give me passive income.
 net worth|col|שווי נקי|His net worth is over a million dollars.
 rebalance|v|לאזן מחדש|Rebalance your portfolio once a year.
-time in the market|id|זמן בשוק|Time in the market beats timing the market.
+time in the market|id|להישאר מושקע לאורך זמן|Time in the market beats timing the market.
 `,
   "real-estate": `
 real estate|col|נדל״ן|He invests in real estate.

@@ -58,7 +58,8 @@ export const en: Messages = {
     check: "Check", correct: "Correct!", wrong: "Not quite", correctAnswer: "Correct answer:", iWasRight: "I said it right, it misheard me", overridden: "Marked as correct.", youChose: "You chose:", youSaid: "I heard:", next: "Next",
     tapMic: "Tap the microphone and speak", listening: "Listening…", processing: "Recognizing…", tryAgain: "Try again", skipWord: "Skip this word",
     micDenied: "No microphone access. You can allow it in the browser settings.", noSpeech: "I didn't hear anything. Try again, closer to the microphone.", speechUnavailable: "Speech recognition isn't available on this device.",
-    willReturn: "This question will come back at the end of the step.", stageDone: "Step complete", backHome: "Back to home", progressLabel: "Step progress",
+    willReturn: "This question will come back at the end of the step.", peek: "Don't remember? Tap the word", peekBack: "Tap to flip back", skipStage: "Next step", skipStageLong: "Skip to the next step",
+    laterTitle: "Some steps are left", laterBody: "You can come back to them any time today. The streak counts when all four steps are finished.", doStage: "Finish: {s}", stageDone: "Step complete", backHome: "Back to home", progressLabel: "Step progress",
     exit: "Exit", streak: "Streak", days: "days", review: "Word review", reviewDue: "{n} words to review",
     bonusTitle: "Bonus: short readings", bonusDesc: "Short texts on your topics, with questions. Doesn't affect the streak.",
   },
@@ -69,6 +70,7 @@ export const en: Messages = {
   bonus: {
     title: "Short readings", subtitle: "Bonus practice. Optional; doesn't affect the streak.", read: "Read", done: "Done", questions: "questions",
     showTranslation: "Show translation", hideTranslation: "Hide translation", finish: "Finish", score: "You got {n} of {m} right", yourTopics: "From your topics", otherTopics: "More topics", listen: "Play",
+    alreadyRead: "Already read", progress: "{n} of {m} texts read", allRead: "You've read every text. Well done!",
   },
   home: {
     reminderTitle: "Daily reminder", reminderBody: "We'll send you a note in the evening if you haven't practiced that day.", reminderCta: "Turn on reminders", greetingMorning: "Good morning", greetingDay: "Hello", greetingEvening: "Good evening",
