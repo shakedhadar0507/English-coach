@@ -38,7 +38,7 @@ async function machineTranslate(term: string): Promise<{ text: string | null; re
 export async function lookupWord(raw: string): Promise<Lookup> {
   const term = raw.toLowerCase().replace(/[’]/g, "'").replace(/[^a-z' -]/g, "").trim().slice(0, 60);
   if (!term) return { term: raw, lemma: null, he: [], source: "none", vocabularyId: null };
-  return withOwner(async (db) => {
+  const known = await withOwner(async (db): Promise<Lookup | null> => {
     const forms = term.includes(" ") ? [term] : baseForms(term);
     const { rows } = await db.query(
       `select v.id, v.lemma, m.translations_he from vocabulary v join vocabulary_meanings m on m.vocabulary_id = v.id
@@ -55,9 +55,12 @@ export async function lookupWord(raw: string): Promise<Lookup> {
     if (g.length) return { term, lemma: g[0].term, he: [g[0].he], source: "glossary", vocabularyId: null };
     const { rows: c } = await db.query("select translation_he from private.word_lookup_cache where term = $1", [term]);
     if (c.length) return { term, lemma: null, he: c[0].translation_he ? [c[0].translation_he] : [], source: c[0].translation_he ? "machine" : "none", vocabularyId: null };
-    const { text: mt, reached } = await machineTranslate(term);
-    // Never cache a network failure as "no translation": the next tap should try again.
-    if (mt || reached) await db.query("insert into private.word_lookup_cache (term, translation_he, source) values ($1, $2, 'mymemory') on conflict (term) do nothing", [term, mt]);
-    return { term, lemma: null, he: mt ? [mt] : [], source: mt ? "machine" : "none", vocabularyId: null };
+    return null;
   });
+  if (known) return known;
+  // Outside the transaction: a slow translation service must not hold a database connection.
+  const { text: mt, reached } = await machineTranslate(term);
+  // Never cache a network failure as "no translation": the next tap should try again.
+  if (mt || reached) await withOwner((db) => db.query("insert into private.word_lookup_cache (term, translation_he, source) values ($1, $2, 'mymemory') on conflict (term) do nothing", [term, mt]));
+  return { term, lemma: null, he: mt ? [mt] : [], source: mt ? "machine" : "none", vocabularyId: null };
 }

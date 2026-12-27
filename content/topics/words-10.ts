@@ -12,7 +12,7 @@ impact|n|השפעה|Measure your impact.
 footprint|n|טביעת רגל|Reduce your environmental footprint.
 ecological footprint|col|טביעת רגל אקולוגית|Our ecological footprint is too big.
 water footprint|col|טביעת רגל מימית|Beef has a large water footprint.
-resource efficiency|col|יעילות משאבים|Resource efficiency saves money.
+resource efficiency|col|ניצול יעיל של משאבים|Resource efficiency saves money.
 consume less|ph|לצרוך פחות|The best way is to consume less.
 overconsumption|n|צריכת יתר|Overconsumption harms the planet.
 consumerism|n|צרכנות|Consumerism drives waste.
@@ -77,13 +77,13 @@ plastic-free|adj|ללא פלסטיק|Try a plastic-free month.
 eco|adj|אקו/סביבתי|Eco products cost a bit more.
 green|adj|ירוק/סביבתי|We chose the green option.
 greener|adj|ירוק יותר|Let's find a greener way.
-go green|ph|להפוך לירוק|The office decided to go green.
+go green|ph|לעבור להתנהלות ירוקה/להפוך לירוק|The office decided to go green.
 make a difference|ph|לעשות שינוי|Small actions make a difference.
 small steps|col|צעדים קטנים|Start with small steps.
 change habits|ph|לשנות הרגלים|It's hard to change habits.
 behavior change|col|שינוי התנהגות|Behavior change takes time.
 education|n|חינוך|Environmental education starts in school.
-awareness campaign|col|קמפיין מודעות|The city ran an awareness campaign.
+awareness campaign|col|קמפיין הסברה/קמפיין להעלאת מודעות|The city ran an awareness campaign.
 activist|n|פעיל|She is an environmental activist.
 activism|n|אקטיביזם|Youth activism is growing.
 movement|n|תנועה|The green movement is strong in Europe.
@@ -92,7 +92,7 @@ nonprofit|n|עמותה|She works for an environmental nonprofit.
 petition|n|עצומה|Sign the petition to save the park.
 campaign|v|לפעול/לקדם|They campaign for clean air.
 advocate|v|לקדם/לתמוך ב|We advocate for public transport.
-policy maker|col|מקבל החלטות|Policy makers must act now.
+policy maker|col|קובע מדיניות|Policy makers must act now.
 regulation|n|רגולציה|New regulation limits plastic.
 law|n|חוק|The clean air law was passed.
 ban|n|איסור|There is a ban on plastic bags.
@@ -107,7 +107,7 @@ cycling|n|רכיבה על אופניים|Cycling is green and healthy.
 bike lane|col|שביל אופניים|Tel Aviv added new bike lanes.
 car-free|adj|ללא מכוניות|The street is car-free on Fridays.
 local food|col|אוכל מקומי|Local food travels fewer kilometers.
-food miles|col|קילומטרים של מזון|Food miles add to emissions.
+food miles|col|מרחק הובלת המזון|Food miles add to emissions.
 supply chain|col|שרשרת אספקה|Check your supply chain.
 sourcing|n|רכש/מקורות אספקה|Responsible sourcing matters.
 responsible|adj|אחראי|Be a responsible consumer.
@@ -215,7 +215,7 @@ adapt|v|להסתגל|Farmers adapt to less rain.
 cut emissions|ph|להפחית פליטות|We must cut emissions by half.
 reduce emissions|ph|להפחית פליטות|Electric cars reduce emissions.
 carbon neutral|col|ניטרלי פחמנית|The company is carbon neutral.
-net zero|col|אפס נטו|Net zero by 2050 is the goal.
+net zero|col|אפס פליטות נטו/אפס נטו|Net zero by 2050 is the goal.
 carbon budget|col|תקציב פחמן|The carbon budget is almost used up.
 carbon capture|col|לכידת פחמן|Carbon capture is still expensive.
 carbon sink|col|בולען פחמן|Forests are carbon sinks.
@@ -538,7 +538,7 @@ incentive|n|תמריץ|Incentives make EVs cheaper.
 electricity price|col|מחיר החשמל|The electricity price affects charging costs.
 off-peak|adj|שעות שפל|Charge at off-peak hours.
 time of use|col|תעריף לפי שעות|Time of use tariffs save money.
-vehicle-to-grid|col|רכב לרשת|Vehicle-to-grid lets cars power the grid.
+vehicle-to-grid|col|הזרמת חשמל מהרכב לרשת|Vehicle-to-grid lets cars power the grid.
 battery recycling|col|מחזור סוללות|Battery recycling recovers lithium.
 second life|col|חיים שניים|Old car batteries get a second life as storage.
 lithium-ion|adj|ליתיום יון|Most EVs use lithium-ion batteries.
@@ -565,7 +565,7 @@ apartment building|col|בניין מגורים|Charging in apartment buildings i
 building committee|col|ועד בית|The building committee approved a charger.
 adoption|n|אימוץ|EV adoption is fast in Norway.
 market share|col|נתח שוק|EVs have a twenty percent market share.
-early adopter|col|מאמץ מוקדם|He was an early adopter of EVs.
+early adopter|col|לקוח חלוץ/מאמץ מוקדם|He was an early adopter of EVs.
 switch|v|לעבור|We switched to an electric car.
 emissions-free|adj|ללא פליטות|Emissions-free transport is the goal.
 green transport|col|תחבורה ירוקה|Green transport is a city priority.

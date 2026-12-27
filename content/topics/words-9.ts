@@ -58,11 +58,11 @@ energy bill|col|חשבון חשמל|Solar panels cut our energy bill.
 utility company|col|חברת חשמל|The utility company raised prices.
 electric company|col|חברת החשמל|The electric company fixed the line.
 energy sector|col|ענף האנרגיה|She works in the energy sector.
-energy transition|col|מעבר אנרגטי|The energy transition will take decades.
+energy transition|col|המעבר לאנרגיה נקייה|The energy transition will take decades.
 transition|n|מעבר|The transition to clean power is fast.
 decarbonize|v|להפחית פחמן|Countries want to decarbonize their economies.
 decarbonization|n|הפחתת פחמן|Decarbonization of industry is hard.
-net zero|col|אפס נטו|The company aims for net zero by 2040.
+net zero|col|אפס פליטות נטו/אפס נטו|The company aims for net zero by 2040.
 carbon-free|adj|נטול פחמן|The city wants carbon-free electricity.
 low-carbon|adj|דל פחמן|We need low-carbon solutions.
 emissions|n|פליטות|Emissions fell by ten percent.
@@ -75,7 +75,7 @@ target|n|יעד|Israel set a target of thirty percent renewables.
 policy|n|מדיניות|Government policy supports renewables.
 incentive|n|תמריץ|Tax incentives helped the solar market.
 subsidy|n|סבסוד|Subsidies made wind power cheaper.
-feed-in tariff|col|תעריף הזנה|A feed-in tariff pays for power you sell.
+feed-in tariff|col|תעריף הזנה לרשת|A feed-in tariff pays for power you sell.
 regulator|n|רגולטור|The regulator approved the new tariff.
 tender|n|מכרז|The company won a tender for a solar field.
 project developer|col|יזם פרויקטים|The project developer found the land.
@@ -164,12 +164,12 @@ PV system|col|מערכת סולארית|The PV system produces ten kilowatts.
 solar cell|col|תא סולארי|Each solar cell is very thin.
 module|n|מודול/פאנל|The modules come from Asia.
 array|n|מערך|The solar array covers the whole roof.
-rooftop solar|col|סולארי על הגג|Rooftop solar is popular in Israel.
+rooftop solar|col|מערכת סולארית על הגג|Rooftop solar is popular in Israel.
 solar field|col|שדה סולארי|A huge solar field was built in the Negev.
 solar farm|col|חווה סולארית|The solar farm powers ten thousand homes.
 solar plant|col|תחנה סולארית|The solar plant opened last year.
 agrivoltaics|n|אגרו וולטאי|Agrivoltaics combine farming and solar panels.
-floating solar|col|סולארי צף|Floating solar is built on reservoirs.
+floating solar|col|מערכת סולארית צפה|Floating solar is built on reservoirs.
 dual use|col|שימוש כפול|Dual use saves land.
 solar water heater|col|דוד שמש|Almost every home in Israel has a solar water heater.
 water heater|col|דוד|Turn on the water heater.
@@ -441,7 +441,7 @@ end of life|col|סוף חיים|Plan for the product's end of life.
 lifecycle|n|מחזור חיים|Think about the whole lifecycle.
 durable|adj|עמיד|Buy durable products.
 planned obsolescence|col|התיישנות מתוכננת|Planned obsolescence creates waste.
-awareness|n|מודעות|Awareness about recycling is growing.
+awareness|n|מודעות (ערנות לנושא)|Awareness about recycling is growing.
 habit|n|הרגל|Recycling is a good habit.
 mindful|adj|מודע/קשוב|Be mindful of what you buy.
 footprint|n|טביעת רגל|Reduce your waste footprint.

@@ -20,9 +20,17 @@ export interface AiConfig {
   features: Record<AiFeature, boolean>;
   realtime: { apiKey: string | null; model: string; voice: string };
   timeoutMs: number;
+  /** Ceiling for all users together, per calendar month. */
+  monthlyCapUsd: number;
 }
 
 const flag = (v: string | undefined, def = false) => (v === undefined ? def : ["1", "true", "yes", "on"].includes(v.toLowerCase()));
+
+/** A missing or unreadable value falls back to the approved $15, never to "no limit". */
+function monthlyCap(v: string | undefined) {
+  const n = Number(v);
+  return v && Number.isFinite(n) && n >= 0 ? n : 15;
+}
 
 export function getAiConfig(): AiConfig {
   const provider = process.env.AI_PROVIDER === "openai-compatible" ? "openai-compatible" : "none";
@@ -49,6 +57,7 @@ export function getAiConfig(): AiConfig {
       voice: process.env.OPENAI_REALTIME_VOICE || "marin",
     },
     timeoutMs: Number(process.env.AI_TIMEOUT_MS || 30_000),
+    monthlyCapUsd: monthlyCap(process.env.AI_MONTHLY_CAP_USD),
   };
 }
 

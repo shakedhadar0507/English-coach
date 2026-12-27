@@ -32,7 +32,7 @@ target market|col|שוק יעד|Our target market is young parents.
 demand|n|ביקוש|There is huge demand for this service.
 pain point|col|נקודת כאב|Long waiting times are a major pain point.
 need|n|צורך|We found a need nobody was solving.
-early adopter|col|מאמץ מוקדם|Early adopters forgive a few bugs.
+early adopter|col|לקוח חלוץ/מאמץ מוקדם|Early adopters forgive a few bugs.
 product-market fit|col|התאמת מוצר לשוק|We reached product-market fit after two years.
 hypothesis|n|השערה|Our hypothesis was that people would pay monthly.
 assumption|n|הנחה|Test every assumption before you spend money.
@@ -140,11 +140,11 @@ sector|n|מגזר/תחום|We invest in the health sector.
 deal flow|col|זרם עסקאות|Good funds have strong deal flow.
 pass|v|לוותר/לא להשקיע|The investor decided to pass.
 rejection|n|דחייה|We heard forty rejections before our first yes.
-warm introduction|col|היכרות חמה|A warm introduction works better than a cold email.
+warm introduction|col|היכרות דרך מכר משותף/היכרות חמה|A warm introduction works better than a cold email.
 cold email|col|מייל קר|I sent a cold email to the investor.
 follow-on|adj|השקעת המשך|The fund made a follow-on investment.
 syndicate|n|סינדיקט|A syndicate of angels joined the round.
-family office|col|משרד משפחתי|A family office invested in our seed round.
+family office|col|משרד לניהול הון משפחתי|A family office invested in our seed round.
 strategic investor|col|משקיע אסטרטגי|A car company joined as a strategic investor.
 corporate venture|col|הון סיכון תאגידי|Many banks have corporate venture arms.
 accelerator program|col|תוכנית האצה|The accelerator program gave us fifty thousand dollars.
@@ -175,7 +175,7 @@ lockup period|col|תקופת חסימה|Insiders can't sell during the lockup pe
 down round|col|סבב בשווי נמוך|They raised a down round after the crash.
 flat round|col|סבב בשווי זהה|A flat round is better than no round.
 bridge loan|col|הלוואת גישור|We took a bridge loan until the next round.
-debt financing|col|מימון חוב|Debt financing doesn't dilute the founders.
+debt financing|col|מימון באמצעות חוב|Debt financing doesn't dilute the founders.
 discount rate|col|שיעור הנחה|The note has a twenty percent discount rate.
 valuation cap|col|תקרת שווי|The valuation cap is eight million.
 fundraise|v|לגייס|We will fundraise again in a year.
@@ -304,7 +304,7 @@ inclusion|n|הכלה|We work hard on inclusion.
 psychological safety|col|ביטחון פסיכולוגי|Psychological safety lets people share ideas.
 open door policy|col|מדיניות דלת פתוחה|Our manager has an open door policy.
 chain of command|col|שרשרת פיקוד|Respect the chain of command.
-lead from the front|id|להוביל מקדימה|Officers lead from the front.
+lead from the front|id|להוביל מהחזית|Officers lead from the front.
 pull your weight|id|לעשות את החלק שלך|Everyone must pull their weight.
 `,
   sales: `
@@ -353,7 +353,7 @@ sales cycle|col|מחזור מכירה|Our sales cycle is about three months.
 funnel|n|משפך|Most leads drop out at the top of the funnel.
 CRM|n|מערכת ניהול לקוחות|Update the CRM after every call.
 forecast|n|תחזית|The sales forecast looks strong.
-pipeline review|col|סקירת צנרת עסקאות|We have a pipeline review every Monday.
+pipeline review|col|סקירת עסקאות פתוחות|We have a pipeline review every Monday.
 hot lead|col|ליד חם|This is a hot lead; call her today.
 cold lead|col|ליד קר|Cold leads need more nurturing.
 gatekeeper|n|שומר סף|The assistant acted as a gatekeeper.
@@ -415,7 +415,7 @@ customer base|col|בסיס לקוחות|Our customer base doubled.
 market|v|לשווק|We market the app to students.
 marketer|n|משווק/איש שיווק|She is a digital marketer.
 digital marketing|col|שיווק דיגיטלי|Digital marketing is cheaper than TV.
-performance marketing|col|שיווק ביצועים|Performance marketing is measured by results.
+performance marketing|col|שיווק מבוסס ביצועים|Performance marketing is measured by results.
 SEO|n|קידום אתרים אורגני|Good SEO brings free traffic.
 search engine|col|מנוע חיפוש|Most customers find us through a search engine.
 keyword|n|מילת מפתח|Choose the right keywords.
@@ -502,7 +502,7 @@ attention span|col|טווח קשב|People have a short attention span online.
 retarget|v|לפנות שוב/ריטרגטינג|We retarget visitors who didn't buy.
 funnel|n|משפך|Most people leave at the top of the funnel.
 organic reach|col|חשיפה אורגנית|Organic reach on Facebook is very low.
-growth hacking|col|פריצת צמיחה|Growth hacking helped us grow fast.
+growth hacking|col|האצת צמיחה/גרות' האקינג|Growth hacking helped us grow fast.
 buzz|n|באזז/רעש|The launch created a lot of buzz.
 hype|n|הייפ|There was a lot of hype before the launch.
 go viral|ph|להפוך לויראלי|The video went viral overnight.

@@ -5,6 +5,7 @@ const EXPORT_TABLES = [
   "user_preferences", "learning_goals", "assessments", "assessment_answers", "daily_plans", "daily_plan_items", "learning_sessions",
   "lesson_progress", "exercise_attempts", "user_vocabulary", "vocabulary_reviews", "user_grammar_progress", "learning_errors",
   "writing_submissions", "writing_feedback", "conversations", "conversation_turns", "conversation_feedback", "notifications", "ai_usage",
+  "daily_practice", "user_word_picks", "feedback_notes",
 ] as const;
 
 /** Everything the learner owns, read through RLS so nothing else can leak in. */
@@ -29,7 +30,8 @@ export async function exportAll(userId: string) {
 export async function deleteAllData(userId: string) {
   await withUser(userId, async (db) => {
     for (const t of ["conversations", "writing_submissions", "learning_errors", "user_grammar_progress", "vocabulary_reviews", "user_vocabulary",
-      "exercise_attempts", "learning_sessions", "lesson_progress", "daily_plans", "assessments", "learning_goals", "notifications", "push_subscriptions"]) {
+      "exercise_attempts", "learning_sessions", "lesson_progress", "daily_plans", "assessments", "learning_goals", "notifications", "push_subscriptions",
+      "daily_practice", "user_word_picks", "feedback_notes"]) {
       await db.query(`delete from public.${t} where user_id = private.uid()`);
     }
     await db.query("delete from vocabulary where owner_id = private.uid()");

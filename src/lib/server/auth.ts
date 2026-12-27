@@ -1,7 +1,9 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { getPool } from "./db";
+import { withinLimit } from "./rate-limit";
 
 /**
  * Authentication: email + password, public sign-up disabled.
@@ -37,6 +39,14 @@ export function createAuth(opts: { allowSignUp?: boolean } = {}) {
     verification: { modelName: "auth_verifications" },
     rateLimit: { enabled: process.env.NODE_ENV === "production", storage: "database", modelName: "auth_rate_limits", window: 60, max: 30,
       customRules: { "/sign-in/email": { window: 60, max: 5 } } },
+    hooks: {
+      // The rule above counts per address. This one counts per account, against guessing one password from many addresses.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-in/email") return;
+        const email = String((ctx.body as { email?: unknown } | undefined)?.email ?? "").trim().toLowerCase();
+        if (email && !(await withinLimit("signin-account", email, 20, 900))) throw new APIError("TOO_MANY_REQUESTS", { message: "rate_limited" });
+      }),
+    },
     advanced: { database: { generateId: "uuid" }, useSecureCookies: process.env.NODE_ENV === "production" },
     telemetry: { enabled: false },
     plugins: [nextCookies()],

@@ -49,7 +49,7 @@ team|n|קבוצה|Our running team meets on Saturday.
 compete|v|להתחרות|I compete in two races a year.
 motivation|n|מוטיבציה|Running with friends gives me motivation.
 push yourself|col|לדחוף את עצמך|Push yourself on the last kilometer.
-hit the wall|id|להגיע לקיר|I hit the wall at kilometer thirty-two.
+hit the wall|id|להיתקל בקיר/להגיע לאפיסת כוחות|I hit the wall at kilometer thirty-two.
 out of breath|ph|חסר נשימה/מתנשף|I was out of breath after the hill.
 stamina|n|כוח סבל/סיבולת|You need stamina for a marathon.
 mental health|col|בריאות נפשית|Running helps my mental health.

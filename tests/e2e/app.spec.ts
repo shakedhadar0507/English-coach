@@ -11,6 +11,15 @@ async function login(page: Page) {
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 }
 
+/** A sign-up stamp old enough to be accepted, as the form itself would send. */
+async function signupToken(page: Page, url = "/login") {
+  const html = await (await page.context().browser()!.newContext().then((c) => c.request.get((process.env.BASE_URL ?? "http://localhost:3100") + url))).text();
+  const token = html.match(/\d{13}\.[\w-]{16}\.[\w-]{43}/)?.[0];
+  expect(token).toBeTruthy();
+  await page.waitForTimeout(3100);
+  return token!;
+}
+
 interface DailyWord { id: string; lemma: string; he: string[]; alsoEn: string[] }
 
 /** Today's words straight from the API (same session cookie), so the test knows the right answers. */
@@ -134,6 +143,7 @@ test.describe.serial("English Coach", () => {
     const page = shared;
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => { if (/Content Security Policy|hydrat/i.test(m.text())) errors.push(m.text()); });
     for (const path of ["/", "/topics", "/reading", "/reading/garage-to-global", "/practice/vocabulary", "/practice/vocabulary/review", "/speak", "/settings"]) {
       const res = await page.goto(path);
       expect(res?.status(), path).toBeLessThan(400);
@@ -145,6 +155,46 @@ test.describe.serial("English Coach", () => {
       expect((await page.goto(gone))?.status(), gone).toBe(404);
     }
     expect(errors).toEqual([]);
+  });
+
+  test("daily practice: a step can be put off, and a word flips to its translation", async () => {
+    const page = shared;
+    await page.goto("/daily");
+    // Put off every step from its intro or from inside it; nothing counts as done.
+    await page.locator("[data-skip-stage]").click();
+    await page.locator("[data-start-stage=listen]").click();
+    await page.locator("[data-play]").waitFor();
+    await page.locator("[data-skip-stage]").click();
+    await expect(page.locator("[data-start-stage=write]")).toBeVisible();
+    await page.locator("[data-skip-stage]").click();
+    await page.locator("[data-skip-stage]").click();
+    await expect(page.locator("[data-stages-left]")).toBeVisible();
+    await expect(page.locator("[data-start-stage]")).toHaveCount(4);
+    await expect(page.locator("[data-stage][data-done]")).toHaveCount(0);
+
+    // Typing: the step fills the visible area, the page stays still and the field keeps focus between questions.
+    const words = await dailyWords(page);
+    await page.locator("[data-start-stage=write]").click();
+    const input = page.locator("[data-answer-input]");
+    await expect(input).toBeFocused();
+    const top = (await input.boundingBox())!.y;
+    const front = (await page.locator("[data-flip] span").first().innerText()).trim();
+    const word = words.find((w) => w.lemma === front || w.he[0] === front)!;
+    const answer = word.lemma === front ? word.he[0] : word.lemma;
+    await page.locator("[data-flip]").click();
+    await expect(page.locator("[data-flip] span").first()).toHaveText(answer);
+    await expect(input).toBeFocused();
+    const qkey = await page.locator("[data-qkey]").getAttribute("data-qkey");
+    await page.keyboard.type(answer);
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-feedback=correct]")).toBeVisible();
+    // Looked up, so it doesn't count yet: it comes back at the end of the step.
+    await expect(page.locator(`[data-qkey="${qkey}"]`)).toHaveCount(0);
+    await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("");
+    expect(Math.abs((await input.boundingBox())!.y - top)).toBeLessThan(2);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
   test("daily practice: four steps, wrong answers come back, streak counts only when all are done", async () => {
@@ -176,6 +226,37 @@ test.describe.serial("English Coach", () => {
     await expect(page.locator('a[href^="/practice/vocabulary/word/"]').first()).toBeVisible();
   });
 
+  test("word review: right answers turn green and move on, wrong ones show the correction and wait", async () => {
+    const page = shared;
+    const words = await dailyWords(page);
+    await page.goto("/practice/vocabulary/review");
+    let wrongDone = false, rightDone = false;
+    for (let i = 0; i < 5 && !(wrongDone && rightDone); i++) {
+      await page.locator("[data-option]").first().waitFor();
+      const card = page.locator("[data-instruction]").locator("..");
+      const text = await card.innerText();
+      const opts = await page.locator("[data-option]").allInnerTexts();
+      const word = words.find((w) => opts.includes(w.lemma) || (text.includes(w.lemma) && opts.some((o) => w.he.includes(o))))!;
+      const right = opts.findIndex((o) => o === word.lemma || word.he.includes(o));
+      const fb = page.locator("[data-feedback]");
+      if (!wrongDone) {
+        await page.locator("[data-option]").nth((right + 1) % opts.length).click();
+        await expect(fb).toHaveAttribute("data-feedback", "wrong");
+        await expect(fb.locator("[data-correct-answer]")).toContainText(opts[right]);
+        await page.waitForTimeout(1500);
+        await expect(fb).toBeVisible(); // waits for the learner
+        await page.locator("[data-next]").click();
+        wrongDone = true;
+      } else {
+        await page.locator("[data-option]").nth(right).click();
+        await expect(fb).toHaveAttribute("data-feedback", "correct");
+        rightDone = true;
+      }
+      await expect(fb).toHaveCount(0); // moved on
+    }
+    expect(wrongDone && rightDone).toBe(true);
+  });
+
   test("bonus reading: translation, questions with right/wrong marks, no effect on streak", async () => {
     const page = shared;
     await page.goto("/reading");
@@ -188,6 +269,10 @@ test.describe.serial("English Coach", () => {
       await expect(cards.nth(i).locator("[data-state=correct]")).toHaveCount(1);
     }
     await expect(page.locator("[data-reading-done]")).toBeVisible();
+    await page.goto("/reading");
+    await expect(page.locator("[data-reading=garage-to-global]")).toHaveAttribute("data-read", "true");
+    await expect(page.locator("[data-reading-progress]")).toHaveAttribute("data-reading-progress", "1");
+    await expect(page.locator("[data-reading]").last()).toHaveAttribute("data-reading", "garage-to-global");
     await page.goto("/");
     await expect(page.locator("[data-streak]")).toHaveAttribute("data-streak", "1");
   });
@@ -286,7 +371,7 @@ test.describe.serial("English Coach", () => {
     await page.getByRole("button", { name: /יצירת חשבון|Create account/ }).click();
     await page.waitForURL(/\/onboarding/);
     // Signing up again with the same email is refused.
-    const again = await page.request.post("/api/signup", { data: { name: "X", email: "friend@example.com", password: "OtherPassword123" } });
+    const again = await page.request.post("/api/signup", { data: { name: "X", email: "friend@example.com", password: "OtherPassword123", formToken: await signupToken(page) } });
     expect(again.status()).toBe(403);
     await page.close();
   });
@@ -300,9 +385,44 @@ test.describe.serial("English Coach", () => {
     await page.getByLabel(/סיסמה|Password/).fill("GuestPassword123");
     await page.getByRole("button", { name: /יצירת חשבון|Create account/ }).click();
     await page.waitForURL(/\/onboarding/);
-    const reuse = await page.request.post("/api/signup", { data: { name: "Y", email: "other@example.com", password: "OtherPassword123", invite: "e2e-invite-token-0001" } });
+    const reuse = await page.request.post("/api/signup", { data: { name: "Y", email: "other@example.com", password: "OtherPassword123", invite: "e2e-invite-token-0001", formToken: await signupToken(page) } });
     expect(reuse.status()).toBe(403);
     await page.close();
+  });
+
+  test("automated sign-ups are refused", async ({ page }) => {
+    const data = { name: "Bot", email: "bot@example.com", password: "BotPassword1234" };
+    const direct = await page.request.post("/api/signup", { data });
+    expect([direct.status(), (await direct.json()).error]).toEqual([400, "form_invalid"]);
+    const formToken = await signupToken(page);
+    const forged = await page.request.post("/api/signup", { data: { ...data, formToken: "1" + formToken.slice(1, -1) + (formToken.endsWith("A") ? "B" : "A") } });
+    expect(forged.status()).toBe(400);
+    const trapped = await page.request.post("/api/signup", { data: { ...data, formToken, extra: "http://spam.example" } });
+    expect(trapped.status()).toBe(403);
+  });
+
+  test("push addresses outside the browser vendors are refused", async () => {
+    const keys = { p256dh: "x", auth: "y" };
+    for (const endpoint of ["https://example.com/a", "https://web.push.apple.com.example.com/a", "https://web.push.apple.com:8443/a"]) {
+      expect((await shared.request.post("/api/push/subscribe", { data: { subscription: { endpoint, keys } } })).status(), endpoint).toBe(400);
+    }
+  });
+
+  test("content security policy blocks injected scripts", async () => {
+    const page = shared;
+    const res = await page.goto("/");
+    const csp = res!.headers()["content-security-policy"];
+    expect(csp).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
+    const again = await page.goto("/");
+    expect(again!.headers()["content-security-policy"]).not.toBe(csp);
+    const ran = await page.evaluate(async () => {
+      const d = document.createElement("div");
+      d.innerHTML = `<img src="/none.png" onerror="window.__xss = 1">`;
+      document.body.append(d);
+      await new Promise((r) => setTimeout(r, 500));
+      return (window as unknown as { __xss?: number }).__xss ?? 0;
+    });
+    expect(ran).toBe(0);
   });
 
   test("reading is read sentence by sentence", async () => {

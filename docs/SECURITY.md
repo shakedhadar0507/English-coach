@@ -1,11 +1,14 @@
 # Security
 
 ## Access
-- Single owner. No sign-up page; Better Auth runs with `disableSignUp`, and a database trigger rejects any account whose
+- Invite only: `/api/signup` accepts allow-listed emails or a one-time invite link. Better Auth itself runs with `disableSignUp`, and a database trigger rejects any account whose
   email is not in `private.allowed_emails` (defense in depth if the auth layer were misconfigured).
 - Passwords: minimum 10 characters, hashed by Better Auth (scrypt). Reset only via the admin CLI, which also revokes sessions.
 - Sessions: HTTP-only cookies, `Secure` in production, SameSite=Lax, 30-day expiry with daily refresh.
-- Sign-in rate limit: 5 attempts per minute (DB-backed), 30 requests/min for other auth endpoints.
+- Sign-in rate limit (DB-backed): 5 attempts per minute per address and 20 per 15 minutes per account; 30 requests/min for other auth endpoints.
+- Automated sign-ups: signed form stamp (minimum fill time, 12 h expiry, capped reuse), a hidden trap field, and DB-backed
+  limits per address and overall. No third-party service or cookie is involved. This stops simple bots, not a determined
+  attacker: opening sign-up to the public also needs email verification, and a CAPTCHA-type check should be considered then.
 - `proxy.ts` redirects signed-out visitors; **every** page and API route still verifies the session on the server.
 
 ## Data isolation
@@ -18,19 +21,25 @@
 ## Request hardening
 - All API input validated with zod (strict schemas for preferences; enums for everything user-selectable); 64 KB body limit.
 - Cross-origin writes rejected (Origin must match Host) on top of SameSite cookies.
+- Per-user, DB-backed limits on routes that call outside services or write freely (`src/lib/server/rate-limit.ts`).
+- Push subscriptions are accepted only for the browser vendors' push services.
 - Dynamic SQL column names come only from fixed allow-lists, never from input.
-- Security headers in `next.config.ts`: `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (microphone for this origin only). A Content-Security-Policy is not configured yet.
-- Cron endpoint requires a 24+ character bearer secret compared in constant time.
+- Security headers in `next.config.ts`: `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (microphone for this origin only).
+- Content-Security-Policy with a per-request nonce, set in `src/proxy.ts` (`src/lib/server/csp.ts`): only the app's own scripts run,
+  and pages connect to this site alone. Adding an embed, analytics or an external font means extending it there.
+  Inline styles are allowed because React writes style attributes.
+- Cron endpoint: when `CRON_SECRET` is set it is required (compared in constant time); without it the job runs only in its scheduled evening window.
 
 ## Secrets and AI
 - `.env*` files are git-ignored (only `.env.example` is committed). Provider keys are server-only.
 - Learner text sent to the AI is wrapped as data; prompts instruct the model to ignore instructions inside it.
 - AI output is schema-validated and grounded against the learner's text.
-- Monthly AI spend is capped (≤ $15, server-enforced) with an atomic reservation so concurrent calls cannot overspend.
+- Monthly AI spend is capped per user (≤ $15, atomic reservation) and for all users together (`AI_MONTHLY_CAP_USD`, default $15).
+  The overall check is not atomic, so simultaneous calls can pass it by a few cents.
 
 ## Privacy
 - Raw audio is never uploaded or stored; speech recognition runs in the browser.
 - Text goes to an AI provider only when that feature is enabled. With a free tier (e.g. Gemini), the provider may use data
   to improve its services — documented in the AI guide.
-- Full export and full delete are available in Settings.
+- Export and delete of all learning data are available in Settings. Deleting the account itself is not self-service yet.
 - Signing out clears the service worker's page cache.
