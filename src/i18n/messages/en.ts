@@ -17,6 +17,7 @@ export const en: Messages = {
     title: "Sign in", email: "Email", password: "Password", signIn: "Sign in", signingIn: "Signing in…", signOut: "Sign out",
     invalid: "Email or password is incorrect.", privateApp: "This is a private app. Public sign-up is disabled.",
     forgot: "Forgot your password? It can be reset with an admin command. See the deployment guide.",
+    formExpired: "We couldn't create the account. Refresh the page and try again.",
     rateLimited: "Too many attempts. Try again in a minute.",
   },
   onboarding: {

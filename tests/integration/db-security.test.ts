@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { ADMIN_URL, createUser, freshDatabase } from "./helpers";
 import { withOwner, withUser } from "@/lib/server/db";
+import { withinLimit } from "@/lib/server/rate-limit";
 import { newCardState, review, Rating } from "@/lib/learning/srs";
 
 const run = ADMIN_URL ? describe : describe.skip;
@@ -34,6 +35,19 @@ run("database security and atomic operations", () => {
 
   it("rejects accounts for emails that are not allow-listed", async () => {
     await expect(pool.query("insert into auth_users (email) values ('intruder@example.com')")).rejects.toThrow(/Signups are disabled/);
+  });
+
+  it("counts rate limits in the database, per person, and starts over after the window", async () => {
+    const g = globalThis as unknown as { __ecPool?: Pool };
+    const before = g.__ecPool;
+    g.__ecPool = pool;
+    try {
+      const hit = (id: string) => withinLimit("test", id, 3, 1);
+      expect(await Promise.all([hit("a"), hit("a"), hit("a"), hit("a"), hit("a")]).then((r) => r.filter(Boolean).length)).toBe(3);
+      expect(await hit("b")).toBe(true);
+      await new Promise((r) => setTimeout(r, 1100));
+      expect(await hit("a")).toBe(true);
+    } finally { g.__ecPool = before; }
   });
 
   it("isolates personal rows between users", async () => {

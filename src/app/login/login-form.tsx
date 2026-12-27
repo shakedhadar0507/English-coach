@@ -1,16 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/i18n/client";
+import { MIN_FILL_MS } from "@/lib/form-guard";
 import { Button, Card, Notice } from "@/components/ui";
 
-export function LoginForm({ invite }: { invite?: string }) {
+export function LoginForm({ invite, formToken }: { invite?: string; formToken: string }) {
   const { t } = useI18n();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"in" | "up">(invite ? "up" : "in");
+
+  const openedAt = useRef(0);
+  useEffect(() => { openedAt.current = performance.now(); }, []);
 
   async function signIn(email: string, password: string) {
     return fetch("/api/auth/sign-in/email", {
@@ -30,8 +34,11 @@ export function LoginForm({ invite }: { invite?: string }) {
     try {
       if (mode === "up") {
         if (password.length < 10) { setError(t.auth.passwordHint); setBusy(false); return; }
-        const up = await fetch("/api/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: String(form.get("name") ?? "").trim(), email, password, invite }) });
-        if (!up.ok) { setError(up.status === 429 ? t.auth.rateLimited : t.auth.notInvited); setBusy(false); return; }
+        // The server refuses forms sent faster than a person can type (autofill can be that fast), so wait out the rest.
+        const wait = MIN_FILL_MS - (performance.now() - openedAt.current);
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        const up = await fetch("/api/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: String(form.get("name") ?? "").trim(), email, password, invite, formToken, extra: String(form.get("contact_extra") ?? "") }) });
+        if (!up.ok) { setError(up.status === 429 ? t.auth.rateLimited : up.status === 400 ? t.auth.formExpired : t.auth.notInvited); setBusy(false); return; }
       }
       const res = await signIn(email, password);
       if (res.status === 429) setError(t.auth.rateLimited);
@@ -57,6 +64,12 @@ export function LoginForm({ invite }: { invite?: string }) {
             <input name="name" required autoComplete="given-name"
               className="min-h-12 rounded-xl border border-border bg-surface px-4 text-base focus:border-primary outline-none" />
           </label>
+        )}
+        {mode === "up" && (
+          // Invisible to people and screen readers; programs that fill in every field give themselves away.
+          <div aria-hidden className="absolute h-px w-px overflow-hidden opacity-0" style={{ insetInlineStart: 0 }}>
+            <input name="contact_extra" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" />
+          </div>
         )}
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">{t.auth.email}</span>

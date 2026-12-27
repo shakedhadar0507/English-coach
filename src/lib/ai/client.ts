@@ -1,20 +1,23 @@
 import "server-only";
 import { z } from "zod";
-import { withUser } from "@/lib/server/db";
+import { withOwner, withUser } from "@/lib/server/db";
 import { HttpError } from "@/lib/server/http";
+import { enforceLimit } from "@/lib/server/rate-limit";
 import { getAiConfig, type AiFeature } from "./config";
 import { estimateCost, priceFor, reservationFor } from "./pricing";
 
 export interface ChatMessage { role: "system" | "user" | "assistant"; content: string }
 
-// --- Per-user in-memory rate limit (single instance deployment) ---
-const buckets = new Map<string, number[]>();
-function rateLimit(userId: string, limit = 20, windowMs = 60_000) {
-  const now = Date.now();
-  const hits = (buckets.get(userId) ?? []).filter((t) => now - t < windowMs);
-  if (hits.length >= limit) throw new HttpError(429, "rate_limited");
-  hits.push(now);
-  buckets.set(userId, hits);
+/**
+ * App-wide monthly ceiling. Each learner also has a personal budget, but those add up with
+ * the number of accounts, so the total is checked too.
+ */
+async function appBudgetLeft(estimate: number, cap: number) {
+  const { rows } = await withOwner((db) => db.query(
+    `select coalesce(sum(case when status = 'reserved' and created_at > now() - interval '15 minutes' then reserved_cost_usd
+                              when status in ('committed', 'failed') then estimated_cost_usd else 0 end), 0)::float as spent
+     from ai_usage where created_at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc'`));
+  return rows[0].spent + estimate <= cap;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -30,11 +33,12 @@ export async function chatJSON<S extends z.ZodType>(opts: {
 }): Promise<{ data: z.infer<S>; model: string }> {
   const cfg = getAiConfig();
   if (!cfg.features[opts.feature] || !cfg.apiKey) throw new HttpError(503, "ai_disabled");
-  rateLimit(opts.userId);
+  await enforceLimit("ai", opts.userId, 20, 60);
 
   const price = priceFor(cfg.textModel, cfg.freeTier);
   const promptChars = opts.messages.reduce((n, m) => n + m.content.length, 0);
   const reserve = reservationFor(price, promptChars, opts.maxTokens);
+  if (!(await appBudgetLeft(reserve, cfg.monthlyCapUsd))) throw new HttpError(402, "budget_exceeded");
   const reservationId = await withUser(opts.userId, async (db) => {
     const { rows } = await db.query("select reserve_ai_budget($1, $2, $3, $4) as id", [opts.feature, cfg.providerLabel, cfg.textModel, reserve]);
     return rows[0].id as string | null;

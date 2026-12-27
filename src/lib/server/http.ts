@@ -1,13 +1,16 @@
 import "server-only";
 import { z } from "zod";
 import { requireApiUser, type SessionUser } from "./session";
+import { HttpError } from "./http-error";
+import { enforceLimit } from "./rate-limit";
 
-export class HttpError extends Error {
-  constructor(public status: number, message: string) { super(message); }
-}
+export { HttpError };
+
+/** Requests allowed per user in a time window, for routes that write freely or call outside services. */
+export interface RouteLimit { name: string; max: number; windowSeconds: number }
 
 /** Authenticated JSON route helper with zod validation and uniform errors. */
-export function route<S extends z.ZodType>(schema: S, handler: (user: SessionUser, body: z.infer<S>, req: Request) => Promise<unknown>, opts: { maxBytes?: number } = {}) {
+export function route<S extends z.ZodType>(schema: S, handler: (user: SessionUser, body: z.infer<S>, req: Request) => Promise<unknown>, opts: { maxBytes?: number; limit?: RouteLimit } = {}) {
   return async (req: Request) => {
     const user = await requireApiUser();
     if (user instanceof Response) return user;
@@ -27,6 +30,7 @@ export function route<S extends z.ZodType>(schema: S, handler: (user: SessionUse
     const parsed = schema.safeParse(raw);
     if (!parsed.success) return Response.json({ error: "invalid_input", details: parsed.error.issues.slice(0, 5).map((i) => i.path.join(".") + ": " + i.message) }, { status: 400 });
     try {
+      if (opts.limit) await enforceLimit(opts.limit.name, user.id, opts.limit.max, opts.limit.windowSeconds);
       const result = await handler(user, parsed.data, req);
       return result instanceof Response ? result : Response.json(result ?? { ok: true });
     } catch (e) {

@@ -1,6 +1,7 @@
 import "server-only";
 import * as webpushNs from "web-push";
 import { withOwner, withUser } from "./db";
+import { isPushEndpoint } from "./push-hosts";
 
 // web-push is CommonJS; depending on the bundler the API is on the namespace or on .default.
 const webpush = ((webpushNs as unknown as { default?: typeof webpushNs }).default ?? webpushNs) as typeof webpushNs;
@@ -56,6 +57,8 @@ async function init() {
   return true;
 }
 
+const MAX_DEVICES = 10;
+
 export async function saveSubscription(userId: string, s: { endpoint: string; keys: { p256dh: string; auth: string } }, ua: string | null) {
   await withUser(userId, (db) => db.query(
     `insert into push_subscriptions (user_id, endpoint, p256dh, auth, user_agent) values (private.uid(), $1, $2, $3, $4)
@@ -65,6 +68,9 @@ export async function saveSubscription(userId: string, s: { endpoint: string; ke
   // Apple and swallow the reminders, so keep only the newest per device.
   if (ua) await withUser(userId, (db) => db.query(
     "delete from push_subscriptions where user_id = private.uid() and user_agent = $1 and endpoint <> $2", [ua.slice(0, 200), s.endpoint]));
+  await withUser(userId, (db) => db.query(
+    `delete from push_subscriptions where user_id = private.uid() and endpoint <> $1 and id not in
+       (select id from push_subscriptions where user_id = private.uid() order by created_at desc limit $2)`, [s.endpoint, MAX_DEVICES]));
 }
 
 export async function removeSubscription(userId: string, endpoint: string) {
@@ -77,6 +83,7 @@ export async function sendToUser(userId: string, payload: { title: string; body:
   const subs = await withOwner(async (db) => (await db.query("select id, endpoint, p256dh, auth from push_subscriptions where user_id = $1", [userId])).rows);
   let sent = 0;
   for (const s of subs) {
+    if (!isPushEndpoint(s.endpoint)) continue;
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 4 * 3600, urgency: "high" });
       sent++;

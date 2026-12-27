@@ -1,5 +1,6 @@
 import "server-only";
 import { HttpError } from "@/lib/server/http";
+import { enforceLimit } from "@/lib/server/rate-limit";
 import { getAiConfig } from "./config";
 
 /** Speech-to-text fallback through Google Gemini (free tier), used only when the device's own recognition is unavailable. */
@@ -8,22 +9,13 @@ export function transcribeAvailable(): boolean {
   return c.provider === "openai-compatible" && !!c.apiKey && c.baseUrl.includes("generativelanguage.googleapis.com");
 }
 
-const buckets = new Map<string, number[]>();
-function rateLimit(userId: string, limit = 30, windowMs = 60_000) {
-  const now = Date.now();
-  const hits = (buckets.get(userId) ?? []).filter((t) => now - t < windowMs);
-  if (hits.length >= limit) throw new HttpError(429, "rate_limited");
-  hits.push(now);
-  buckets.set(userId, hits);
-}
-
 /**
  * Sends a short WAV clip to Gemini and returns what was said. The expected word is
  * deliberately not sent, so the model can't "hear" the right answer.
  */
 export async function transcribe(userId: string, wavBase64: string, lang: "en" | "he"): Promise<string> {
   if (!transcribeAvailable()) throw new HttpError(503, "ai_disabled");
-  rateLimit(userId);
+  await enforceLimit("transcribe", userId, 30, 60);
   const c = getAiConfig();
   const model = c.textModel.replace(/^models\//, "");
   const ctrl = new AbortController();
