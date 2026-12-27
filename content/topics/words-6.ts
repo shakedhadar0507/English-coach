@@ -122,8 +122,8 @@ share|n|מניה|I bought ten shares of Google.
 buy|v|לקנות|Buy when others are afraid.
 sell|v|למכור|He sold all his shares.
 hold|v|להחזיק|I plan to hold these shares for years.
-limit order|col|פקודה מוגבלת|Use a limit order to control the price.
-market order|col|פקודת שוק|A market order is filled immediately.
+limit order|col|הוראת לימיט|Use a limit order to control the price.
+market order|col|הוראת שוק/פקודת שוק|A market order is filled immediately.
 stop loss|col|פקודת עצירת הפסד|Set a stop loss to limit losses.
 brokerage account|col|חשבון מסחר|I opened a brokerage account online.
 trading platform|col|פלטפורמת מסחר|This trading platform has low fees.
@@ -197,7 +197,7 @@ get rich quick|id|להתעשר מהר|There is no get-rich-quick formula.
 don't put all your eggs in one basket|id|אל תשים את כל הביצים בסל אחד|Don't put all your eggs in one basket.
 buy and hold|col|קנה והחזק|Buy and hold works for most people.
 paper hands|id|ידיים חלשות|Paper hands sell at the first drop.
-skin in the game|id|כסף שלך על הקו|I like managers with skin in the game.
+skin in the game|id|שותפות בסיכון|I like managers with skin in the game.
 stock picking|col|בחירת מניות|Stock picking is harder than it looks.
 investment horizon|col|אופק השקעה|My investment horizon is twenty years.
 market crash|col|קריסת שוק|He lost half his savings in the market crash.
@@ -297,7 +297,7 @@ interior design|col|עיצוב פנים|She studied interior design.
 furniture|n|רהיטים|We need new furniture for the living room.
 moving company|col|חברת הובלות|We hired a moving company.
 relocate|v|לעבור למקום אחר|They relocated to Haifa for work.
-home loan|col|הלוואת דיור|The bank approved our home loan.
+home loan|col|הלוואה לדיור/משכנתא|The bank approved our home loan.
 property value|col|ערך הנכס|Property values went up this year.
 price drop|col|ירידת מחירים|Experts expect a price drop.
 housing crisis|col|משבר הדיור|Young couples suffer from the housing crisis.

@@ -281,7 +281,7 @@ wake-up call|col|קריאת השכמה|The illness was a wake-up call.
 breakthrough moment|col|רגע של פריצת דרך|That was my breakthrough moment.
 look back|pv|להביט לאחור|When I look back, I see the dots connect.
 move forward|pv|להתקדם|We have to move forward.
-stand up for|pv|לעמוד על|Stand up for what you believe in.
+stand up for|pv|להגן על|Stand up for what you believe in.
 make a difference|ph|לעשות שינוי|You can make a difference.
 change the world|ph|לשנות את העולם|Young people want to change the world.
 follow your heart|id|ללכת אחרי הלב|He told graduates to follow their heart.
@@ -402,7 +402,7 @@ elderly|adj|קשיש|We take care of our elderly parents.
 old age|col|זקנה|My grandmother is healthy in her old age.
 family business|col|עסק משפחתי|He works in the family business.
 family values|col|ערכי משפחה|Family values are important to us.
-blood is thicker than water|id|הדם סמיך ממים|Blood is thicker than water.
+blood is thicker than water|id|אין כמו משפחה/הדם סמיך ממים|Blood is thicker than water.
 like father like son|id|התפוח לא נופל רחוק מהעץ|Like father, like son.
 black sheep|id|הכבשה השחורה|He's the black sheep of the family.
 run in the family|id|עובר במשפחה|Running runs in the family.

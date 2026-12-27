@@ -60,7 +60,8 @@ export const he = {
     check: "בדיקה", correct: "נכון!", wrong: "לא נכון", correctAnswer: "התשובה הנכונה:", iWasRight: "אמרתי נכון, המערכת לא זיהתה", overridden: "סומן כנכון.", youChose: "בחרת:", youSaid: "שמעתי:", next: "הבא",
     tapMic: "לחץ על המיקרופון ודבר", listening: "מקשיב…", processing: "מזהה…", tryAgain: "נסה שוב", skipWord: "דלג על המילה",
     micDenied: "אין גישה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן.", noSpeech: "לא שמעתי כלום. נסה שוב, קרוב יותר למיקרופון.", speechUnavailable: "זיהוי דיבור לא זמין במכשיר הזה.",
-    willReturn: "השאלה תחזור בסוף השלב.", stageDone: "השלב הושלם", backHome: "חזרה לדף הבית", progressLabel: "התקדמות בשלב",
+    willReturn: "השאלה תחזור בסוף השלב.", peek: "לא זוכר? לחץ על המילה", peekBack: "לחץ כדי להפוך חזרה", skipStage: "לשלב הבא", skipStageLong: "דלג לשלב הבא",
+    laterTitle: "נשארו שלבים להשלמה", laterBody: "אפשר לחזור אליהם בכל שעה היום. הרצף נשמר כשמסיימים את כל ארבעת השלבים.", doStage: "להשלים: {s}", stageDone: "השלב הושלם", backHome: "חזרה לדף הבית", progressLabel: "התקדמות בשלב",
     exit: "יציאה", streak: "רצף", days: "ימים", review: "חזרה על מילים", reviewDue: "{n} מילים לחזרה",
     bonusTitle: "בונוס: קטעי קריאה", bonusDesc: "קטעים קצרים בנושאים שלך, עם שאלות. לא משפיע על הרצף.",
   },
@@ -71,6 +72,7 @@ export const he = {
   bonus: {
     title: "קטעי קריאה", subtitle: "תרגול בונוס. לא חובה ולא משפיע על הרצף.", read: "קרא", done: "הושלם", questions: "שאלות",
     showTranslation: "הצג תרגום", hideTranslation: "הסתר תרגום", finish: "סיום", score: "ענית נכון על {n} מתוך {m}", yourTopics: "מהנושאים שלך", otherTopics: "עוד נושאים", listen: "השמע",
+    alreadyRead: "כבר קראת", progress: "קראת {n} מתוך {m} קטעים", allRead: "קראת את כל הקטעים. כל הכבוד!",
   },
   home: {
     reminderTitle: "תזכורת יומית", reminderBody: "נשלח לך הודעה בערב אם עוד לא תרגלת באותו יום.", reminderCta: "הפעל תזכורות", greetingMorning: "בוקר טוב", greetingDay: "שלום", greetingEvening: "ערב טוב",

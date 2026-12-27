@@ -95,7 +95,7 @@ running club|col|קבוצת ריצה|I joined a running club.
 running buddy|col|שותף לריצה|My running buddy keeps me motivated.
 smartwatch|n|שעון חכם|My smartwatch tracks my pace.
 GPS watch|col|שעון עם ג'י פי אס|My GPS watch died at kilometer twenty.
-second wind|id|רוח שנייה|I got a second wind at the end.
+second wind|id|כוחות מחודשים|I got a second wind at the end.
 no pain no gain|id|בלי כאב אין הישג|No pain, no gain.
 go the distance|id|להחזיק עד הסוף|I trained hard to go the distance.
 running track|col|מסלול ריצה|The running track is open at night.
@@ -509,7 +509,7 @@ make headlines|ph|לעלות לכותרות|The story made headlines worldwide.
 press conference|col|מסיבת עיתונאים|The minister held a press conference.
 breaking story|col|ידיעה מתפתחת|This is a breaking story.
 commentator|n|פרשן|The commentator expects more rate hikes.
-policy maker|col|מקבל החלטות|Policy makers are worried about inflation.
+policy maker|col|קובע מדיניות|Policy makers are worried about inflation.
 economic growth|col|צמיחה כלכלית|Economic growth slowed this year.
 recovery|n|התאוששות|The recovery was faster than expected.
 `,
