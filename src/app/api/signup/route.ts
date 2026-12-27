@@ -1,28 +1,33 @@
 import { z } from "zod";
 import { withOwner } from "@/lib/server/db";
 import { createAuth } from "@/lib/server/auth";
+import { checkFormToken } from "@/lib/server/form-token";
+import { clientIp, withinLimit } from "@/lib/server/rate-limit";
 
 /**
  * First-time sign-up, only for emails the owner has invited (private.allowed_emails).
  * Public sign-up stays off in the main auth handler; the database also rejects any other email.
+ * Automated sign-ups are held back by a signed form stamp, a hidden field only bots fill in,
+ * and limits shared by all server instances.
  */
-const Body = z.object({ name: z.string().trim().min(1).max(60), email: z.string().trim().toLowerCase().email().max(200), password: z.string().min(10).max(200), invite: z.string().max(80).optional() });
+const Body = z.object({ name: z.string().trim().min(1).max(60), email: z.string().trim().toLowerCase().email().max(200), password: z.string().min(10).max(128), invite: z.string().max(80).optional(),
+  formToken: z.string().max(200).default(""), extra: z.string().max(500).default("") });
 
-const hits = new Map<string, number[]>();
-function limited(key: string) {
-  const now = Date.now();
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < 10 * 60_000);
-  recent.push(now); hits.set(key, recent);
-  return recent.length > 10;
-}
+const rateLimited = () => Response.json({ error: "rate_limited" }, { status: 429 });
 
 export async function POST(req: Request) {
   const origin = req.headers.get("origin");
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   if (origin && (() => { try { return new URL(origin).host !== host; } catch { return true; } })()) return Response.json({ error: "forbidden_origin" }, { status: 403 });
-  if (limited(req.headers.get("x-forwarded-for")?.split(",")[0] ?? "local")) return Response.json({ error: "rate_limited" }, { status: 429 });
+  if (!(await withinLimit("signup-ip", clientIp(req), 10, 600))) return rateLimited();
   let body: z.infer<typeof Body>;
   try { body = Body.parse(await req.json()); } catch { return Response.json({ error: "invalid_input" }, { status: 400 }); }
+  const stamp = checkFormToken(body.formToken);
+  if (stamp !== "ok") return Response.json({ error: `form_${stamp}` }, { status: 400 });
+  // The hidden field was filled in: answer like any refused sign-up, without saying why.
+  if (body.extra) return Response.json({ error: "not_invited" }, { status: 403 });
+  if (!(await withinLimit("signup-form", body.formToken, 10, 12 * 3600))) return rateLimited();
+  if (!(await withinLimit("signup-all", "all", 200, 3600))) return rateLimited();
   const state = await withOwner(async (db) => {
     const exists = (await db.query("select 1 from auth_users where lower(email) = $1", [body.email])).rowCount;
     if (exists) return { ok: false, usedInvite: false };

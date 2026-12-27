@@ -7,4 +7,4 @@ const Body = z.object({
   body: z.string().min(1).max(8000), clientSubmissionId: idempotencyKey,
 });
 
-export const POST = route(Body, (user, b) => submitWriting(user.id, b));
+export const POST = route(Body, (user, b) => submitWriting(user.id, b), { limit: { name: "writing", max: 30, windowSeconds: 600 } });

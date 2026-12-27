@@ -10,4 +10,4 @@ const Body = z.object({
   example: z.string().max(300).optional(),
 });
 
-export const POST = route(Body, (user, b) => addPersonalWord(user.id, b));
+export const POST = route(Body, (user, b) => addPersonalWord(user.id, b), { limit: { name: "add-word", max: 60, windowSeconds: 600 } });

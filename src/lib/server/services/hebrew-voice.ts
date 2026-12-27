@@ -46,12 +46,13 @@ export async function speakableHebrew(terms: string[]): Promise<Map<string, stri
   const wanted = [...new Set(terms.map((t) => t.trim()).filter((t) => t && t.length <= 80))];
   if (!wanted.length) return out;
   try {
+    const { rows } = await withOwner((db) => db.query("select term, voweled from private.he_speak_cache where term = any($1)", [wanted]));
+    for (const r of rows) out.set(r.term, r.voweled);
+    const missing = wanted.filter((t) => !out.has(t));
+    if (!missing.length || !transcribeAvailable()) return out;
+    // No database connection is held while waiting for the network.
+    const got = await askGemini(missing);
     await withOwner(async (db) => {
-      const { rows } = await db.query("select term, voweled from private.he_speak_cache where term = any($1)", [wanted]);
-      for (const r of rows) out.set(r.term, r.voweled);
-      const missing = wanted.filter((t) => !out.has(t));
-      if (!missing.length || !transcribeAvailable()) return;
-      const got = await askGemini(missing);
       for (const t of missing) {
         const v = got[t];
         if (!validVoweled(t, v)) continue;

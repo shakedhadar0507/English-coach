@@ -2,9 +2,9 @@
 
 | Suite | Command | What it covers | Last result |
 |---|---|---|---|
-| Unit | `npm test` | grading/normalization, FSRS scheduling + mastery rule, adaptive placement, daily plan, streaks, cost estimates | 40/40 pass |
-| DB security (integration) | `TEST_DATABASE_ADMIN_URL=postgres://… npm run test:integration` | RLS isolation between two users, hidden answer keys, auth tables not readable, idempotent attempts/reviews, optimistic concurrency, budget reservation under concurrency, sign-up allow-list | 12/12 pass |
-| E2E (iPhone 13 viewport, Hebrew) | see below | sign-in redirect + 401s, sign-up blocked, wrong password, onboarding + full adaptive placement, all main screens render without errors, complete a lesson, learn vocabulary, coach disabled state, theme + language persistence, PWA manifest/SW | 9/9 pass |
+| Unit | `npm test` | grading/normalization, FSRS scheduling + mastery rule, adaptive placement, daily plan, streaks, cost estimates | 59/59 pass |
+| DB security (integration) | `TEST_DATABASE_ADMIN_URL=postgres://… npm run test:integration` | RLS isolation between two users, hidden answer keys, auth tables not readable, idempotent attempts/reviews, optimistic concurrency, budget reservation under concurrency, sign-up allow-list | 14/14 pass |
+| E2E (iPhone 13 viewport, Hebrew) | see below | sign-in redirect + 401s, sign-up blocked, wrong password, onboarding + full adaptive placement, all main screens render without errors, complete a lesson, learn vocabulary, coach disabled state, theme + language persistence, PWA manifest/SW, automated sign-ups refused, content security policy | 19/19 pass |
 | AI flow (mock provider, $0) | see below | writing feedback with grounding (invented issue dropped), coach start/turn/idempotent retry/end feedback, budget cap → `budget_exceeded`, cross-origin write → 403, cap > $15 rejected | pass |
 | Data export/delete (API) | `node tests/api/data-flow.mjs` (server on :3100) | export has all tables and no answer keys, delete needs confirmation, data removed, onboarding reset | pass |
 | Type check / lint / build | `npm run typecheck`, `npm run lint`, `npm run build` | | pass (lint: warnings only) |
