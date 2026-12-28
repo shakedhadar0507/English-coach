@@ -3,12 +3,55 @@
  * Refuses to seed if validation reports any error. Content removed from the
  * bundle is retired (not deleted) so historical attempts stay intact.
  *
+ * Rows are sent in bulk and only rows that differ are written, so the time does
+ * not depend on how far away the database is: one statement per ~1,000 rows
+ * instead of one round trip per row. Existing rows keep their id, which is what
+ * learners' progress, saved words and picks point at.
+ *
  * Usage: DATABASE_URL=... npx tsx scripts/content-seed.ts [--label=v2026.11.19]
  */
 import { Client } from "pg";
 import { bundle, categories, levels } from "../content";
 import { validateBundle } from "../content/validate";
 import type { Exercise } from "../content/schema";
+
+const CHUNK = 1000;
+
+interface Upsert {
+  table: string;
+  /** Column name -> Postgres type. A row is rewritten only when one of these differs. */
+  columns: Record<string, string>;
+  /** Conflict target, e.g. "(slug)". */
+  conflict: string;
+  /** Columns that identify the row and are never updated. */
+  keys: string[];
+  /** Stamped on rows that are inserted or changed, but not itself a reason to rewrite a row. */
+  versionId?: string;
+}
+
+function chunks<T>(rows: readonly T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < rows.length; i += CHUNK) out.push(rows.slice(i, i + CHUNK));
+  return out;
+}
+
+/** Inserts missing rows and updates changed ones. Returns how many rows were written. */
+async function upsert(client: Client, { table, columns, conflict, keys, versionId }: Upsert, rows: Record<string, unknown>[]) {
+  const names = Object.keys(columns);
+  const compared = names.filter((n) => !keys.includes(n));
+  const version = versionId ? ["content_version_id"] : [];
+  const sql = `insert into public.${table} as t (${[...names, ...version].join(", ")})
+    select ${[...names.map((n) => `x.${n}`), ...version.map(() => "$2::uuid")].join(", ")}
+    from jsonb_to_recordset($1::jsonb) as x(${names.map((n) => `${n} ${columns[n]}`).join(", ")})
+    on conflict ${conflict} do update set ${[...compared, ...version].map((n) => `${n} = excluded.${n}`).join(", ")}
+    where (${compared.map((n) => `t.${n}`).join(", ")}) is distinct from (${compared.map((n) => `excluded.${n}`).join(", ")})`;
+  let written = 0;
+  for (const part of chunks(rows)) {
+    const res = await client.query(sql, [JSON.stringify(part), ...(versionId ? [versionId] : [])]);
+    written += res.rowCount ?? 0;
+  }
+  return written;
+}
 
 export async function seedContent(connectionString: string, label?: string, log = console.log) {
   const { issues, checksum, counts, parsed } = validateBundle(bundle);
@@ -33,131 +76,205 @@ export async function seedContent(connectionString: string, label?: string, log 
     );
     const vid = version.id as string;
 
-    for (const i of issues) {
-      await q("insert into public.content_validation_results (content_version_id, entity_type, entity_slug, severity, code, message) values ($1,$2,$3,$4,$5,$6)",
-        [vid, i.entity, i.slug, i.severity, i.code, i.message]);
+    let written = 0;
+    const put = async (spec: Upsert, rows: Record<string, unknown>[]) => { written += await upsert(client, spec, rows); };
+    const idsBySlug = async (table: string) =>
+      new Map((await q(`select slug, id from public.${table}`)).rows.map((r) => [r.slug as string, r.id as string]));
+    /** Makes a unit link table match the bundle exactly. */
+    const syncLinks = async (table: string, column: string, unitIds: string[], links: { unit_id: string; ref: string }[]) => {
+      const wanted = [JSON.stringify(links)];
+      const removed = await q(`delete from public.${table} t where t.unit_id = any($2::uuid[]) and not exists (
+        select 1 from jsonb_to_recordset($1::jsonb) as x(unit_id uuid, ref uuid) where x.unit_id = t.unit_id and x.ref = t.${column})`, [...wanted, unitIds]);
+      const added = await q(`insert into public.${table} (unit_id, ${column})
+        select x.unit_id, x.ref from jsonb_to_recordset($1::jsonb) as x(unit_id uuid, ref uuid) on conflict do nothing`, wanted);
+      written += (removed.rowCount ?? 0) + (added.rowCount ?? 0);
+    };
+
+    await q(`insert into public.content_validation_results (content_version_id, entity_type, entity_slug, severity, code, message)
+      select $2::uuid, x.entity, x.slug, x.severity, x.code, x.message
+      from jsonb_to_recordset($1::jsonb) as x(entity text, slug text, severity text, code text, message text)`, [JSON.stringify(issues), vid]);
+
+    await put({
+      table: "curriculum_levels", conflict: "(code)", keys: ["code", "ordinal"],
+      columns: { code: "public.cefr_level", ordinal: "smallint", title_en: "text", title_he: "text", description_en: "text", description_he: "text" },
+    }, [...levels]);
+    await put({
+      table: "curriculum_categories", conflict: "(slug)", keys: ["slug"],
+      columns: { slug: "text", title_en: "text", title_he: "text", sort: "smallint" },
+    }, categories.map((c, i) => ({ ...c, sort: i })));
+
+    await put({
+      table: "grammar_topics", conflict: "(slug)", keys: ["slug"],
+      columns: {
+        slug: "text", level: "public.cefr_level", title_en: "text", title_he: "text", summary_en: "text", summary_he: "text",
+        rules: "jsonb", examples: "jsonb", common_mistakes: "jsonb", sort: "integer",
+      },
+    }, parsed.grammar.map((g, i) => ({
+      slug: g.slug, level: g.level, title_en: g.title_en, title_he: g.title_he, summary_en: g.summary_en, summary_he: g.summary_he,
+      rules: g.rules, examples: g.examples, common_mistakes: g.mistakes, sort: i,
+    })));
+    const grammarIds = await idsBySlug("grammar_topics");
+
+    await put({
+      table: "vocabulary", conflict: "(lower(lemma), part_of_speech) where owner_id is null", keys: ["lemma", "part_of_speech"],
+      columns: {
+        lemma: "text", part_of_speech: "text", level: "public.cefr_level", ipa_us: "text",
+        tags: "text[]", synonyms: "text[]", antonyms: "text[]", related: "text[]",
+      },
+    }, parsed.vocabulary.map((v) => ({
+      lemma: v.lemma, part_of_speech: v.pos, level: v.level, ipa_us: v.ipa ?? null,
+      tags: v.tags, synonyms: v.synonyms, antonyms: v.antonyms, related: v.related,
+    })));
+    const storedWords = await q(`select v.id, lower(v.lemma) || '|' || v.part_of_speech as key,
+        coalesce((select json_agg(json_build_array(e.sentence_en, e.translation_he)) from public.vocabulary_examples e where e.vocabulary_id = v.id), '[]') as examples
+      from public.vocabulary v where v.owner_id is null`);
+    const wordByKey = new Map(storedWords.rows.map((r) => [r.key as string, { id: r.id as string, examples: r.examples as [string, string | null][] }]));
+    const words = parsed.vocabulary.map((v) => {
+      const stored = wordByKey.get(`${v.lemma.toLowerCase()}|${v.pos}`);
+      if (!stored) throw new Error(`Vocabulary row missing after upsert: ${v.lemma} (${v.pos})`);
+      return { ...v, id: stored.id, storedExamples: stored.examples };
+    });
+    const vocabIds = new Map(words.map((w) => [w.lemma.toLowerCase(), w.id]));
+
+    await put({
+      table: "vocabulary_meanings", conflict: "(vocabulary_id, sense_order)", keys: ["vocabulary_id", "sense_order"],
+      columns: { vocabulary_id: "uuid", sense_order: "smallint", definition_en: "text", translations_he: "text[]", usage_note_he: "text", register: "text" },
+    }, words.flatMap((w) => w.meanings.map((m, i) => ({
+      vocabulary_id: w.id, sense_order: i + 1, definition_en: m.en, translations_he: m.he, usage_note_he: m.note_he ?? null, register: m.register ?? null,
+    }))));
+    const extraMeanings = await q(`delete from public.vocabulary_meanings m
+      using jsonb_to_recordset($1::jsonb) as x(id uuid, senses smallint) where m.vocabulary_id = x.id and m.sense_order > x.senses`,
+      [JSON.stringify(words.map((w) => ({ id: w.id, senses: w.meanings.length })))]);
+    written += extraMeanings.rowCount ?? 0;
+
+    // Examples have no natural key: a word whose examples differ gets all of them replaced, in bundle order.
+    const exampleSet = (examples: [string, string | null][]) => JSON.stringify(examples.map((e) => JSON.stringify(e)).sort());
+    const changedExamples = words
+      .map((w) => ({ id: w.id, stored: w.storedExamples, wanted: w.examples.map((e): [string, string | null] => [e.en, e.he ?? null]) }))
+      .filter((w) => exampleSet(w.stored) !== exampleSet(w.wanted));
+    await q("delete from public.vocabulary_examples where vocabulary_id = any($1::uuid[])", [changedExamples.map((w) => w.id)]);
+    for (const part of chunks(changedExamples.flatMap((w) => w.wanted.map(([en, he]) => ({ id: w.id, en, he }))))) {
+      const res = await q(`insert into public.vocabulary_examples (vocabulary_id, sentence_en, translation_he)
+        select x.id, x.en, x.he from jsonb_to_recordset($1::jsonb) as x(id uuid, en text, he text)`, [JSON.stringify(part)]);
+      written += res.rowCount ?? 0;
     }
 
-    for (const l of levels) {
-      await q(`insert into public.curriculum_levels (code, ordinal, title_en, title_he, description_en, description_he) values ($1,$2,$3,$4,$5,$6)
-        on conflict (code) do update set title_en=excluded.title_en, title_he=excluded.title_he, description_en=excluded.description_en, description_he=excluded.description_he`,
-        [l.code, l.ordinal, l.title_en, l.title_he, l.description_en, l.description_he]);
-    }
-    for (const [i, c] of categories.entries()) {
-      await q(`insert into public.curriculum_categories (slug, title_en, title_he, sort) values ($1,$2,$3,$4)
-        on conflict (slug) do update set title_en=excluded.title_en, title_he=excluded.title_he, sort=excluded.sort`, [c.slug, c.title_en, c.title_he, i]);
-    }
-
-    const grammarIds = new Map<string, string>();
-    for (const [i, g] of parsed.grammar.entries()) {
-      const { rows } = await q(`insert into public.grammar_topics (slug, level, title_en, title_he, summary_en, summary_he, rules, examples, common_mistakes, sort)
-        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-        on conflict (slug) do update set level=excluded.level, title_en=excluded.title_en, title_he=excluded.title_he, summary_en=excluded.summary_en,
-          summary_he=excluded.summary_he, rules=excluded.rules, examples=excluded.examples, common_mistakes=excluded.common_mistakes, sort=excluded.sort
-        returning id`,
-        [g.slug, g.level, g.title_en, g.title_he, g.summary_en, g.summary_he, JSON.stringify(g.rules), JSON.stringify(g.examples), JSON.stringify(g.mistakes), i]);
-      grammarIds.set(g.slug, rows[0].id);
-    }
-
-    const vocabIds = new Map<string, string>();
-    for (const v of parsed.vocabulary) {
-      const { rows } = await q(`insert into public.vocabulary (lemma, part_of_speech, level, ipa_us, tags, synonyms, antonyms, related)
-        values ($1,$2,$3,$4,$5,$6,$7,$8)
-        on conflict (lower(lemma), part_of_speech) where owner_id is null do update set level=excluded.level, ipa_us=excluded.ipa_us,
-          tags=excluded.tags, synonyms=excluded.synonyms, antonyms=excluded.antonyms, related=excluded.related
-        returning id`, [v.lemma, v.pos, v.level, v.ipa ?? null, v.tags, v.synonyms, v.antonyms, v.related]);
-      const id = rows[0].id as string;
-      vocabIds.set(v.lemma.toLowerCase(), id);
-      await q("delete from public.vocabulary_examples where vocabulary_id = $1", [id]);
-      await q("delete from public.vocabulary_meanings where vocabulary_id = $1", [id]);
-      for (const [i, m] of v.meanings.entries()) {
-        await q(`insert into public.vocabulary_meanings (vocabulary_id, sense_order, definition_en, translations_he, usage_note_he, register) values ($1,$2,$3,$4,$5,$6)`,
-          [id, i + 1, m.en, m.he, m.note_he ?? null, m.register ?? null]);
-      }
-      for (const e of v.examples) {
-        await q("insert into public.vocabulary_examples (vocabulary_id, sentence_en, translation_he) values ($1,$2,$3)", [id, e.en, e.he ?? null]);
-      }
-    }
-
-    const listeningIds = new Map<string, string>();
-    for (const l of parsed.listening) {
-      const { rows } = await q(`insert into public.listening_materials (slug, level, format, title_en, title_he, context_he, segments, glossary, accent, status, content_version_id)
-        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'approved',$10)
-        on conflict (slug) do update set level=excluded.level, format=excluded.format, title_en=excluded.title_en, title_he=excluded.title_he,
-          context_he=excluded.context_he, segments=excluded.segments, glossary=excluded.glossary, accent=excluded.accent, status='approved', content_version_id=excluded.content_version_id
-        returning id`, [l.slug, l.level, l.format, l.title_en, l.title_he, l.context_he ?? null, JSON.stringify(l.segments), JSON.stringify(l.glossary), l.accent, vid]);
-      listeningIds.set(l.slug, rows[0].id);
-    }
+    await put({
+      table: "listening_materials", conflict: "(slug)", keys: ["slug"], versionId: vid,
+      columns: {
+        slug: "text", level: "public.cefr_level", format: "text", title_en: "text", title_he: "text", context_he: "text",
+        segments: "jsonb", glossary: "jsonb", accent: "public.accent", status: "public.content_status",
+      },
+    }, parsed.listening.map((l) => ({
+      slug: l.slug, level: l.level, format: l.format, title_en: l.title_en, title_he: l.title_he, context_he: l.context_he ?? null,
+      segments: l.segments, glossary: l.glossary, accent: l.accent, status: "approved",
+    })));
+    const listeningIds = await idsBySlug("listening_materials");
 
     const exerciseRefs = (ex: Exercise) => ({
-      grammar: ex.grammar ? grammarIds.get(ex.grammar) ?? null : null,
-      vocab: ex.vocab ? vocabIds.get(ex.vocab.toLowerCase()) ?? null : null,
-      listening: "listening" in ex ? listeningIds.get(ex.listening) ?? null : null,
+      grammar_topic_id: ex.grammar ? grammarIds.get(ex.grammar) ?? null : null,
+      vocabulary_id: ex.vocab ? vocabIds.get(ex.vocab.toLowerCase()) ?? null : null,
+      listening_material_id: "listening" in ex ? listeningIds.get(ex.listening) ?? null : null,
     });
     const publicPrompt = (ex: Exercise) => ({
       ...ex.prompt,
       ...("segment" in ex ? { segment: ex.segment } : {}),
     });
 
-    await q("update public.lessons set status = 'retired' where status = 'approved'");
-    await q("update public.exercises set status = 'retired' where status = 'approved'");
-    await q("update public.curriculum_units set status = 'retired' where status = 'approved'");
-    await q("update public.curriculum_courses set status = 'retired' where status = 'approved'");
+    const modules = parsed.courses.flatMap((c) => c.modules.map((m, sort) => ({ ...m, sort, course: c.slug })));
+    const units = modules.flatMap((m) => m.units.map((u, sort) => ({ ...u, sort, module: m.slug })));
+    const lessons = units.flatMap((u) => u.lessons.map((l, sort) => ({ ...l, sort, unit: u.slug, level: u.level })));
+    const exercises = lessons.flatMap((l) => l.exercises.map((ex, sort) => ({ ex, sort, slug: `${l.slug}-${ex.id ?? sort + 1}`, lesson: l.slug, level: l.level })));
 
-    for (const [ci, c] of parsed.courses.entries()) {
-      const { rows: [course] } = await q(`insert into public.curriculum_courses (slug, category_slug, level, title_en, title_he, description_en, description_he, goals, sort, status, content_version_id)
-        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'approved',$10)
-        on conflict (slug) do update set category_slug=excluded.category_slug, level=excluded.level, title_en=excluded.title_en, title_he=excluded.title_he,
-          description_en=excluded.description_en, description_he=excluded.description_he, goals=excluded.goals, sort=excluded.sort, status='approved', content_version_id=excluded.content_version_id
-        returning id`, [c.slug, c.category, c.level, c.title_en, c.title_he, c.description_en, c.description_he, c.goals, ci, vid]);
-      for (const [mi, m] of c.modules.entries()) {
-        const { rows: [mod] } = await q(`insert into public.curriculum_modules (course_id, slug, title_en, title_he, sort) values ($1,$2,$3,$4,$5)
-          on conflict (slug) do update set course_id=excluded.course_id, title_en=excluded.title_en, title_he=excluded.title_he, sort=excluded.sort returning id`,
-          [course.id, m.slug, m.title_en, m.title_he, mi]);
-        for (const [ui, u] of m.units.entries()) {
-          const { rows: [unit] } = await q(`insert into public.curriculum_units (module_id, slug, level, title_en, title_he, objectives, prerequisites, completion_criteria, sort, status, content_version_id)
-            values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'approved',$10)
-            on conflict (slug) do update set module_id=excluded.module_id, level=excluded.level, title_en=excluded.title_en, title_he=excluded.title_he,
-              objectives=excluded.objectives, prerequisites=excluded.prerequisites, completion_criteria=excluded.completion_criteria, sort=excluded.sort, status='approved', content_version_id=excluded.content_version_id
-            returning id`, [mod.id, u.slug, u.level, u.title_en, u.title_he, JSON.stringify(u.objectives), u.prerequisites, JSON.stringify(u.completion), ui, vid]);
-          await q("delete from public.unit_grammar_topics where unit_id = $1", [unit.id]);
-          await q("delete from public.unit_vocabulary where unit_id = $1", [unit.id]);
-          for (const g of u.grammar) await q("insert into public.unit_grammar_topics values ($1,$2)", [unit.id, grammarIds.get(g)]);
-          for (const w of u.vocabulary) await q("insert into public.unit_vocabulary values ($1,$2)", [unit.id, vocabIds.get(w.toLowerCase())]);
+    const retire = async (table: string, slugs: string[]) => {
+      const res = await q(`update public.${table} set status = 'retired' where status = 'approved' and slug <> all($1::text[])`, [slugs]);
+      written += res.rowCount ?? 0;
+    };
+    await retire("lessons", lessons.map((l) => l.slug));
+    await retire("exercises", exercises.map((e) => e.slug));
+    await retire("curriculum_units", units.map((u) => u.slug));
+    await retire("curriculum_courses", parsed.courses.map((c) => c.slug));
 
-          for (const [li, l] of u.lessons.entries()) {
-            const { rows: [lesson] } = await q(`insert into public.lessons (unit_id, slug, kind, title_en, title_he, intro_en, intro_he, estimated_minutes, sort, status, content_version_id)
-              values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'approved',$10)
-              on conflict (slug) do update set unit_id=excluded.unit_id, kind=excluded.kind, title_en=excluded.title_en, title_he=excluded.title_he, intro_en=excluded.intro_en,
-                intro_he=excluded.intro_he, estimated_minutes=excluded.estimated_minutes, sort=excluded.sort, status='approved', content_version_id=excluded.content_version_id
-              returning id`, [unit.id, l.slug, l.kind, l.title_en, l.title_he, l.intro_en, l.intro_he, l.minutes, li, vid]);
-            for (const [ei, ex] of l.exercises.entries()) {
-              const refs = exerciseRefs(ex);
-              const { rows: [exRow] } = await q(`insert into public.exercises (slug, lesson_id, type, skill, level, prompt, explanation_en, explanation_he, grammar_topic_id, vocabulary_id, listening_material_id, sort, status, content_version_id)
-                values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'approved',$13)
-                on conflict (slug) do update set lesson_id=excluded.lesson_id, type=excluded.type, skill=excluded.skill, level=excluded.level, prompt=excluded.prompt,
-                  explanation_en=excluded.explanation_en, explanation_he=excluded.explanation_he, grammar_topic_id=excluded.grammar_topic_id, vocabulary_id=excluded.vocabulary_id,
-                  listening_material_id=excluded.listening_material_id, sort=excluded.sort, status='approved', content_version_id=excluded.content_version_id
-                returning id`,
-                [`${l.slug}-${ex.id ?? ei + 1}`, lesson.id, ex.type, ex.skill, u.level, JSON.stringify(publicPrompt(ex)), ex.explanation_en, ex.explanation_he, refs.grammar, refs.vocab, refs.listening, ei, vid]);
-              await q("insert into public.exercise_keys (exercise_id, answer) values ($1,$2) on conflict (exercise_id) do update set answer = excluded.answer",
-                [exRow.id, JSON.stringify(ex.answer)]);
-            }
-          }
-        }
-      }
-    }
+    await put({
+      table: "curriculum_courses", conflict: "(slug)", keys: ["slug"], versionId: vid,
+      columns: {
+        slug: "text", category_slug: "text", level: "public.cefr_level", title_en: "text", title_he: "text",
+        description_en: "text", description_he: "text", goals: "public.learning_goal[]", sort: "integer", status: "public.content_status",
+      },
+    }, parsed.courses.map((c, i) => ({
+      slug: c.slug, category_slug: c.category, level: c.level, title_en: c.title_en, title_he: c.title_he,
+      description_en: c.description_en, description_he: c.description_he, goals: c.goals, sort: i, status: "approved",
+    })));
+    const courseIds = await idsBySlug("curriculum_courses");
 
-    for (const a of parsed.assessment) {
-      const ex = a.exercise;
-      const { rows: [it] } = await q(`insert into public.assessment_items (slug, skill, level, type, prompt, status, content_version_id) values ($1,$2,$3,$4,$5,'approved',$6)
-        on conflict (slug) do update set skill=excluded.skill, level=excluded.level, type=excluded.type, prompt=excluded.prompt, status='approved', content_version_id=excluded.content_version_id
-        returning id`, [a.slug, a.skill, a.level, ex.type, JSON.stringify({ ...publicPrompt(ex), ...("listening" in ex ? { listening: ex.listening } : {}) }), vid]);
-      await q("insert into public.assessment_item_keys (item_id, answer) values ($1,$2) on conflict (item_id) do update set answer = excluded.answer", [it.id, JSON.stringify(ex.answer)]);
-    }
+    await put({
+      table: "curriculum_modules", conflict: "(slug)", keys: ["slug"],
+      columns: { slug: "text", course_id: "uuid", title_en: "text", title_he: "text", sort: "integer" },
+    }, modules.map((m) => ({ slug: m.slug, course_id: courseIds.get(m.course), title_en: m.title_en, title_he: m.title_he, sort: m.sort })));
+    const moduleIds = await idsBySlug("curriculum_modules");
+
+    await put({
+      table: "curriculum_units", conflict: "(slug)", keys: ["slug"], versionId: vid,
+      columns: {
+        slug: "text", module_id: "uuid", level: "public.cefr_level", title_en: "text", title_he: "text", objectives: "jsonb",
+        prerequisites: "text[]", completion_criteria: "jsonb", sort: "integer", status: "public.content_status",
+      },
+    }, units.map((u) => ({
+      slug: u.slug, module_id: moduleIds.get(u.module), level: u.level, title_en: u.title_en, title_he: u.title_he, objectives: u.objectives,
+      prerequisites: u.prerequisites, completion_criteria: u.completion, sort: u.sort, status: "approved",
+    })));
+    const unitIds = await idsBySlug("curriculum_units");
+
+    const bundledUnitIds = units.map((u) => unitIds.get(u.slug)!);
+    await syncLinks("unit_grammar_topics", "grammar_topic_id", bundledUnitIds,
+      units.flatMap((u) => u.grammar.map((g) => ({ unit_id: unitIds.get(u.slug)!, ref: grammarIds.get(g)! }))));
+    await syncLinks("unit_vocabulary", "vocabulary_id", bundledUnitIds,
+      units.flatMap((u) => u.vocabulary.map((w) => ({ unit_id: unitIds.get(u.slug)!, ref: vocabIds.get(w.toLowerCase())! }))));
+
+    await put({
+      table: "lessons", conflict: "(slug)", keys: ["slug"], versionId: vid,
+      columns: {
+        slug: "text", unit_id: "uuid", kind: "public.lesson_kind", title_en: "text", title_he: "text", intro_en: "text", intro_he: "text",
+        estimated_minutes: "smallint", sort: "integer", status: "public.content_status",
+      },
+    }, lessons.map((l) => ({
+      slug: l.slug, unit_id: unitIds.get(l.unit), kind: l.kind, title_en: l.title_en, title_he: l.title_he, intro_en: l.intro_en, intro_he: l.intro_he,
+      estimated_minutes: l.minutes, sort: l.sort, status: "approved",
+    })));
+    const lessonIds = await idsBySlug("lessons");
+
+    await put({
+      table: "exercises", conflict: "(slug)", keys: ["slug"], versionId: vid,
+      columns: {
+        slug: "text", lesson_id: "uuid", type: "public.exercise_type", skill: "public.skill", level: "public.cefr_level", prompt: "jsonb",
+        explanation_en: "text", explanation_he: "text", grammar_topic_id: "uuid", vocabulary_id: "uuid", listening_material_id: "uuid",
+        sort: "integer", status: "public.content_status",
+      },
+    }, exercises.map(({ ex, slug, lesson, level, sort }) => ({
+      slug, lesson_id: lessonIds.get(lesson), type: ex.type, skill: ex.skill, level, prompt: publicPrompt(ex),
+      explanation_en: ex.explanation_en, explanation_he: ex.explanation_he, ...exerciseRefs(ex), sort, status: "approved",
+    })));
+    const exerciseIds = await idsBySlug("exercises");
+    await put({
+      table: "exercise_keys", conflict: "(exercise_id)", keys: ["exercise_id"],
+      columns: { exercise_id: "uuid", answer: "jsonb" },
+    }, exercises.map(({ ex, slug }) => ({ exercise_id: exerciseIds.get(slug), answer: ex.answer })));
+
+    await put({
+      table: "assessment_items", conflict: "(slug)", keys: ["slug"], versionId: vid,
+      columns: { slug: "text", skill: "public.skill", level: "public.cefr_level", type: "public.exercise_type", prompt: "jsonb", status: "public.content_status" },
+    }, parsed.assessment.map((a) => ({
+      slug: a.slug, skill: a.skill, level: a.level, type: a.exercise.type, status: "approved",
+      prompt: { ...publicPrompt(a.exercise), ...("listening" in a.exercise ? { listening: a.exercise.listening } : {}) },
+    })));
+    const itemIds = await idsBySlug("assessment_items");
+    await put({
+      table: "assessment_item_keys", conflict: "(item_id)", keys: ["item_id"],
+      columns: { item_id: "uuid", answer: "jsonb" },
+    }, parsed.assessment.map((a) => ({ item_id: itemIds.get(a.slug), answer: a.exercise.answer })));
 
     await q("commit");
-    log(`seeded content ${versionLabel}: ${JSON.stringify(counts)}`);
+    log(`seeded content ${versionLabel}: ${written} rows written, ${JSON.stringify(counts)}`);
   } catch (e) {
     await q("rollback").catch(() => {});
     throw e;
