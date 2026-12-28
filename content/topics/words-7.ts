@@ -43,7 +43,7 @@ volunteer|v|להתנדב|I volunteer at a youth center.
 volunteering|n|התנדבות|Volunteering shows commitment.
 student|n|סטודנט|I'm a business student.
 graduate|v|לסיים תואר|I will graduate next year.
-graduate|n|בוגר|We hire new graduates every summer.
+graduate|n|בוגר תואר/בוגר|We hire new graduates every summer.
 bachelor's degree|col|תואר ראשון|She has a bachelor's degree in economics.
 master's degree|col|תואר שני|He's doing a master's degree.
 MBA|n|תואר שני במנהל עסקים|She has an MBA from a top school.
@@ -134,7 +134,7 @@ proposal|n|הצעה|Let's look at the proposal.
 recommend|v|להמליץ|I recommend that we wait.
 recommendation|n|המלצה|What is your recommendation?
 idea|n|רעיון|That's a great idea.
-input|n|תרומה/דעה|I'd like your input on this.
+input|n|דעה/תרומה לדיון|I'd like your input on this.
 perspective|n|נקודת מבט|Let me share my perspective.
 point of view|col|נקודת מבט|From my point of view, it's too risky.
 concern|n|חשש|I have a concern about the timeline.

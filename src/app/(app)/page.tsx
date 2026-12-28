@@ -31,7 +31,7 @@ export default async function HomePage() {
   const topicMeta = TOPICS.filter((tp) => daily.topics.includes(tp.slug));
   const readingsDone = daily.bonusReadings.length;
   const myReadings = READINGS.filter((r) => daily.topics.includes(r.topic));
-  const doneCount = daily.stages.length;
+  const doneCount = daily.stages.length + daily.skipped.length;
 
   return (
     <div className="flex flex-col gap-5">
@@ -70,17 +70,21 @@ export default async function HomePage() {
             )}
             <ol className="grid grid-cols-4 gap-2">
               {STAGES.map(({ key, icon: Icon }) => {
-                const isDone = daily.stages.includes(key);
+                const isDone = daily.stages.includes(key), isSkipped = daily.skipped.includes(key);
                 return (
-                  <li key={key} className={cn("flex flex-col items-center gap-1 rounded-2xl py-2", isDone ? "bg-white text-[#15803d]" : "bg-white/15")} data-stage={key} data-done={isDone || undefined}>
+                  <li key={key} className={cn("flex flex-col items-center gap-1 rounded-2xl py-2", isDone ? "bg-white text-[#15803d]" : isSkipped ? "bg-white/30 border-2 border-dashed border-white/80" : "bg-white/15")} data-stage={key} data-done={isDone || undefined} data-skipped={isSkipped || undefined}>
                     {isDone ? <Check size={20} strokeWidth={3} /> : <Icon size={20} />}
                     <span className="text-xs font-bold">{t.daily.stages[key]}</span>
+                    {isSkipped && <span className="text-[11px] leading-none">{t.daily.skippedMark}</span>}
                   </li>
                 );
               })}
             </ol>
             {daily.completed ? (
-              <p className="text-center font-extrabold rounded-2xl bg-white/20 py-3">{t.daily.doneTitle}</p>
+              <>
+                <p className="text-center font-extrabold rounded-2xl bg-white/20 py-3">{t.daily.doneTitle}</p>
+                {daily.skipped.length > 0 && <Link href="/daily" data-finish-skipped className="text-center text-sm font-bold underline underline-offset-4 py-1">{t.daily.finishSkipped}</Link>}
+              </>
             ) : daily.words.length ? (
               <Link href="/daily" data-start-daily className="rounded-2xl bg-white text-[#4b2fd9] font-extrabold text-center py-3.5 text-lg shadow-[0_4px_0_rgba(0,0,0,0.15)] active:translate-y-1 active:shadow-none">
                 {doneCount ? t.daily.continue : t.daily.start}

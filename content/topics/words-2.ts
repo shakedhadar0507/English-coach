@@ -21,7 +21,7 @@ rent|n|שכר דירה|Rent in the city keeps rising.
 cash|n|מזומן|Do you have any cash?
 credit card|col|כרטיס אשראי|I paid with my credit card.
 receipt|n|קבלה|Keep the receipt in case you want to return it.
-change|n|עודף|Here is your change.
+change|n|עודף מקנייה/עודף|Here is your change.
 wallet|n|ארנק|I left my wallet at home.
 cheap|adj|זול|This phone is cheap but good.
 expensive|adj|יקר|Eating out is expensive.
@@ -205,7 +205,7 @@ loan|n|הלוואה|The bank approved the loan.
 credit score|col|דירוג אשראי|A good credit score helps you get a loan.
 interest rate|col|שיעור ריבית|The interest rate is three percent.
 collateral|n|בטוחה/ערבות|The house is collateral for the loan.
-guarantor|n|ערב|My father signed as a guarantor.
+guarantor|n|ערב להלוואה/ערב|My father signed as a guarantor.
 insurance|n|ביטוח|Do you have health insurance?
 policy|n|פוליסה|The insurance policy covers theft.
 claim|n|תביעה (ביטוח)|I filed an insurance claim after the accident.
@@ -224,7 +224,7 @@ data|n|נתונים/מידע|We collect data to improve the app.
 software|n|תוכנה|They develop software for banks.
 hardware|n|חומרה|The company makes hardware for cars.
 app|n|אפליקציה|Download the app from the store.
-developer|n|מפתח/מפתחת|We are hiring a senior developer.
+developer|n|מפתח תוכנה/מפתח/מפתחת|We are hiring a senior developer.
 code|n|קוד|She writes clean code.
 programming|n|תכנות|Programming is a useful skill.
 bug|n|באג|We found a bug in the payment page.

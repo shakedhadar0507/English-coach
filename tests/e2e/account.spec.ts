@@ -9,7 +9,8 @@ const PORT = Number(process.env.E2E_SMTP_PORT ?? 0);
 const BASE = process.env.BASE_URL ?? "http://localhost:3100";
 const EMAIL = "mail@example.com", FIRST = "FirstPassword123", SECOND = "SecondPassword123";
 
-const phone = (browser: Browser) => browser.newPage({ ...devices["iPhone 13"], locale: "he-IL", baseURL: BASE });
+/** Its own network address, so these sign-ins do not use up the per-address limit of the other tests. */
+const phone = (browser: Browser) => browser.newPage({ ...devices["iPhone 13"], locale: "he-IL", baseURL: BASE, extraHTTPHeaders: { "x-forwarded-for": "198.51.100.7" } });
 const alert = (page: Page) => page.locator("form").getByRole("alert");
 const signIn = (page: Page, password: string) => page.request.post("/api/auth/sign-in/email", { headers: { origin: BASE }, data: { email: EMAIL, password } });
 

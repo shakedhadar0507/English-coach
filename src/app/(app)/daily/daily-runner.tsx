@@ -45,30 +45,38 @@ function answerOf(q: Q): { shown: string; accepted: string[]; lang: "en" | "he" 
     : { shown: q.word.he[0], accepted: q.word.he, lang: "he" };
 }
 
-export function DailyRunner({ words, doneStages, accent, rate, speechFallback, streak }: {
-  words: Word[]; doneStages: Stage[]; accent: Accent; rate: number; speechFallback: boolean; streak: number;
+export function DailyRunner({ words, doneStages, skippedStages, accent, rate, speechFallback, streak }: {
+  words: Word[]; doneStages: Stage[]; skippedStages: Stage[]; accent: Accent; rate: number; speechFallback: boolean; streak: number;
 }) {
   const { t } = useI18n();
   const router = useRouter();
   const [done, setDone] = useState<Stage[]>(doneStages);
-  // Steps the learner put off (e.g. listening in a quiet place). They stay open for the rest of the day.
-  const [skipped, setSkipped] = useState<Stage[]>([]);
+  // Steps the learner passed over (e.g. listening in a quiet place). They count for the streak and stay open for the rest of the day.
+  const [skipped, setSkipped] = useState<Stage[]>(skippedStages);
+  const [skipping, setSkipping] = useState(false);
+  const [skipFailed, setSkipFailed] = useState(false);
   const pending = STAGES.filter((s) => !done.includes(s));
   const stage = pending.find((s) => !skipped.includes(s)) ?? null;
   const [started, setStarted] = useState(false);
 
-  const skip = () => {
-    if (!stage) return;
-    setSkipped((s) => [...s, stage]); setStarted(false); window.scrollTo({ top: 0 });
+  const skip = async () => {
+    if (!stage || skipping) return;
+    setSkipping(true); setSkipFailed(false);
+    try {
+      const res = await fetch("/api/daily/stage", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ stage, skip: true }) });
+      if (!res.ok) throw new Error(String(res.status));
+      setSkipped((s) => [...s, stage]); setStarted(false); window.scrollTo({ top: 0 });
+      if (pending.every((s) => s === stage || skipped.includes(s))) router.refresh(); // fresh streak
+    } catch { setSkipFailed(true); } finally { setSkipping(false); }
   };
 
   if (!pending.length) return <Finished streak={streak} />;
-  if (!stage) return <StagesLeft done={done} pending={pending} onPick={(s) => { setSkipped((x) => x.filter((y) => y !== s)); setStarted(true); }} />;
+  if (!stage) return <StagesLeft done={done} pending={pending} streak={streak} onPick={(s) => { setSkipped((x) => x.filter((y) => y !== s)); setStarted(true); }} />;
   if (!started) {
-    return <StageIntro stage={stage} done={done} onStart={() => setStarted(true)} onSkip={skip} />;
+    return <StageIntro stage={stage} done={done} skipped={skipped} onStart={() => setStarted(true)} onSkip={skip} busy={skipping} failed={skipFailed} />;
   }
   return (
-    <StageRun key={stage} stage={stage} words={words} accent={accent} rate={rate} speechFallback={speechFallback} onSkipStage={skip}
+    <StageRun key={stage} stage={stage} words={words} accent={accent} rate={rate} speechFallback={speechFallback} onSkipStage={skip} skipping={skipping} skipFailed={skipFailed}
       onComplete={(s) => {
         const next = [...new Set([...done, s])];
         setDone(next); setStarted(false); window.scrollTo({ top: 0 });
@@ -77,21 +85,22 @@ export function DailyRunner({ words, doneStages, accent, rate, speechFallback, s
   );
 }
 
-function StageMap({ done, current }: { done: Stage[]; current: Stage | null }) {
+function StageMap({ done, skipped, current }: { done: Stage[]; skipped: Stage[]; current: Stage | null }) {
   const { t } = useI18n();
   return (
     <ol className="grid grid-cols-4 gap-2" aria-label={t.daily.title}>
       {STAGES.map((s) => {
         const st = STAGE_STYLE[s];
         const Icon = st.icon;
-        const isDone = done.includes(s);
+        const isDone = done.includes(s), isSkipped = !isDone && s !== current && skipped.includes(s);
         return (
-          <li key={s} className={cn("flex flex-col items-center gap-1 rounded-2xl border-2 py-2.5", isDone ? "border-success-brand bg-success-bg" : s === current ? cn(st.ring, st.bg) : "border-border bg-card")}
-            data-stage={s} data-done={isDone || undefined}>
+          <li key={s} className={cn("flex flex-col items-center gap-1 rounded-2xl border-2 py-2.5", isDone ? "border-success-brand bg-success-bg" : s === current ? cn(st.ring, st.bg) : isSkipped ? "border-dashed border-success-brand bg-card" : "border-border bg-card")}
+            data-stage={s} data-done={isDone || undefined} data-skipped={isSkipped || undefined}>
             <span className={cn("grid place-items-center h-9 w-9 rounded-full", isDone ? "bg-success-brand text-white" : cn("bg-card", st.text))}>
               {isDone ? <Check size={18} strokeWidth={3} /> : <Icon size={18} />}
             </span>
             <span className="text-xs font-bold">{t.daily.stages[s]}</span>
+            {isSkipped && <span className="text-[11px] leading-none text-success">{t.daily.skippedMark}</span>}
           </li>
         );
       })}
@@ -99,23 +108,24 @@ function StageMap({ done, current }: { done: Stage[]; current: Stage | null }) {
   );
 }
 
-/** Shown when only skipped steps remain: pick one to finish now, or come back later today. */
-function StagesLeft({ done, pending, onPick }: { done: Stage[]; pending: Stage[]; onPick: (s: Stage) => void }) {
+/** Every step is done or skipped: the day counts, and the skipped steps can still be done today. */
+function StagesLeft({ done, pending, streak, onPick }: { done: Stage[]; pending: Stage[]; streak: number; onPick: (s: Stage) => void }) {
   const { t } = useI18n();
   return (
     <div className="flex flex-col gap-6 pt-2" data-stages-left>
       <h1 className="text-xl font-extrabold">{t.daily.laterTitle}</h1>
-      <StageMap done={done} current={null} />
+      <p className="text-2xl font-extrabold">🔥 {streak} <span className="text-sm font-semibold text-muted">{t.daily.days}</span></p>
+      <StageMap done={done} skipped={pending} current={null} />
       <p className="text-muted">{t.daily.laterBody}</p>
       <div className="flex flex-col gap-3">
-        {pending.map((s) => <Button key={s} block onClick={() => onPick(s)} data-start-stage={s}>{t.daily.doStage.replace("{s}", t.daily.stages[s])}</Button>)}
-        <ButtonLink href="/" variant="secondary" block>{t.daily.backHome}</ButtonLink>
+        <ButtonLink href="/" block>{t.daily.backHome}</ButtonLink>
+        {pending.map((s) => <Button key={s} block variant="secondary" onClick={() => onPick(s)} data-start-stage={s}>{t.daily.doStage.replace("{s}", t.daily.stages[s])}</Button>)}
       </div>
     </div>
   );
 }
 
-function StageIntro({ stage, done, onStart, onSkip }: { stage: Stage; done: Stage[]; onStart: () => void; onSkip: () => void }) {
+function StageIntro({ stage, done, skipped, onStart, onSkip, busy, failed }: { stage: Stage; done: Stage[]; skipped: Stage[]; onStart: () => void; onSkip: () => void; busy: boolean; failed: boolean }) {
   const { t } = useI18n();
   const st = STAGE_STYLE[stage];
   const Icon = st.icon;
@@ -125,21 +135,22 @@ function StageIntro({ stage, done, onStart, onSkip }: { stage: Stage; done: Stag
         <h1 className="text-xl font-extrabold">{t.daily.title}</h1>
         <Link href="/" className="p-2 rounded-full text-muted hover:bg-card" aria-label={t.daily.exit}><X size={22} /></Link>
       </div>
-      <StageMap done={done} current={stage} />
+      <StageMap done={done} skipped={skipped} current={stage} />
       <div className={cn("rounded-3xl border-2 p-6 text-center flex flex-col items-center gap-3", st.ring, st.bg)}>
         <span className={cn("grid place-items-center h-16 w-16 rounded-full bg-card", st.text)}><Icon size={32} /></span>
         <h2 className="text-2xl font-extrabold">{t.daily.stages[stage]}</h2>
         <p className="text-muted">{t.daily.stageDesc[stage]}</p>
       </div>
       <Button block onClick={onStart} data-start-stage={stage}>{done.length ? t.daily.continue : t.daily.start}</Button>
-      <Button block variant="secondary" onClick={onSkip} data-skip-stage>{t.daily.skipStageLong}</Button>
+      <Button block variant="secondary" onClick={onSkip} disabled={busy} data-skip-stage>{t.daily.skipStageLong}</Button>
+      {failed && <Notice tone="danger">{t.common.error}</Notice>}
       <p className="text-center text-xs text-muted">{t.daily.streakNote}</p>
     </div>
   );
 }
 
-function StageRun({ stage, words, accent, rate, speechFallback, onComplete, onSkipStage, exitLabel }: {
-  stage: Stage; words: Word[]; accent: Accent; rate: number; speechFallback: boolean; onComplete: (s: Stage) => void; onSkipStage: () => void; exitLabel: string;
+function StageRun({ stage, words, accent, rate, speechFallback, onComplete, onSkipStage, skipping, skipFailed, exitLabel }: {
+  stage: Stage; words: Word[]; accent: Accent; rate: number; speechFallback: boolean; onComplete: (s: Stage) => void; onSkipStage: () => void; skipping: boolean; skipFailed: boolean; exitLabel: string;
 }) {
   const { t, locale } = useI18n();
   const initial = useMemo(() => buildQueue(words), [words]);
@@ -232,7 +243,7 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, onSk
           : stage === "write" ? (q.dir === "he2en" ? t.daily.typeEn : t.daily.typeHe)
           : (q.dir === "he2en" ? t.daily.sayEn : t.daily.sayHe)}
       </p>
-        <button type="button" onClick={onSkipStage} disabled={saving} data-skip-stage
+        <button type="button" onClick={onSkipStage} disabled={saving || skipping} data-skip-stage
           className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border bg-card px-3 py-2 text-sm font-semibold text-muted active:scale-95 transition-transform">
           {t.daily.skipStage} <SkipIcon size={16} aria-hidden />
         </button>
@@ -263,44 +274,43 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, onSk
         <Options key={"o" + q.key + q.tries} options={q.options} correct={ans.shown} lang={ans.lang} result={result}
           onPick={(o) => { if (result) return; finishQuestion(o === ans.shown, { picked: o }); if (ans.lang === "en") say(ans.shown, "en"); }} />
       )}
-      {stage === "write" && <TypeAnswer question={q.key + q.tries} lang={ans.lang} locked={!!result} onNext={next} onSubmit={(v) => { const ok = gradeTyped(v, ans.accepted, ans.lang); finishQuestion(ok, { picked: v }); if (ans.lang === "en") say(ans.shown, "en"); }} />}
-      {stage === "speak" && <SpeakAnswer key={"s" + q.key + q.tries} lang={ans.lang} disabled={!!result} fallback={speechFallback}
+      {stage === "write" && <TypeAnswer question={q.key + q.tries} lang={ans.lang} locked={!!result} correct={!!result?.ok} onNext={next} onSubmit={(v) => { const ok = gradeTyped(v, ans.accepted, ans.lang); finishQuestion(ok, { picked: v }); if (ans.lang === "en") say(ans.shown, "en"); }} />}
+      {stage === "speak" && <SpeakAnswer key={"s" + q.key + q.tries} lang={ans.lang} disabled={!!result} correct={!!result?.ok} fallback={speechFallback}
         onResult={(alts) => finishQuestion(gradeSpoken(alts, ans.accepted, ans.lang), { heard: alts[0] ?? "" })}
         onSkip={() => finishQuestion(false)} />}
 
-      {error && <Notice tone="danger">{t.common.error}</Notice>}
+      {(error || skipFailed) && <Notice tone="danger">{t.common.error}</Notice>}
 
-      {result && (
+      {/* A right answer only turns green in place; a panel appears for mistakes alone. */}
+      {result?.ok && <span className="sr-only" role="status" data-feedback="correct">{t.daily.correct}</span>}
+      {result && !result.ok && (
         <div style={typing && area ? { bottom: "auto", top: area.top + area.height, transform: "translateY(-100%)", maxHeight: area.height } : undefined}
-          className={cn("fixed inset-x-0 bottom-0 z-[70] max-h-dvh overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] rounded-t-3xl", result.ok ? "bg-success-bg border-t-2 border-success-brand" : "bg-danger-bg border-4 border-b-0 border-danger shadow-2xl")} data-feedback={result.ok ? "correct" : "wrong"}>
+          className={cn("fixed inset-x-0 bottom-0 z-[70] max-h-dvh overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] rounded-t-3xl", "bg-danger-bg border-4 border-b-0 border-danger shadow-2xl")} data-feedback="wrong" role="status">
           <div className="mx-auto max-w-3xl flex flex-col gap-3">
             <div className="flex items-start gap-3">
-              <span className={cn("grid place-items-center h-10 w-10 shrink-0 rounded-full text-white", result.ok ? "bg-success-brand" : "bg-danger")}>{result.ok ? <Check size={22} strokeWidth={3} /> : <X size={22} strokeWidth={3} />}</span>
+              <span className="grid place-items-center h-10 w-10 shrink-0 rounded-full text-white bg-danger"><X size={22} strokeWidth={3} /></span>
               <div className="flex-1 min-w-0">
-                <p className={cn("text-lg font-extrabold", result.ok ? "text-success" : "text-danger")}>{result.ok ? t.daily.correct : t.daily.wrong}</p>
-                {!result.ok && result.picked && result.picked.trim() && (
+                <p className="text-lg font-extrabold text-danger">{t.daily.wrong}</p>
+                {result.picked && result.picked.trim() && (
                   <p className="text-sm" data-mistake>{t.daily.youChose}{" "}
                     <span dir="auto" className="font-bold">{result.picked}</span>
                     {q.word.gloss?.[result.picked] && <> = <span dir="auto">{q.word.gloss[result.picked]}</span></>}
                   </p>
                 )}
-                {!result.ok && (
-                  <p className="font-semibold" data-correct-answer>{t.daily.correctAnswer}{" "}
-                    <span dir={ans.lang === "he" ? "rtl" : "ltr"} lang={ans.lang} className="inline-block font-extrabold rounded-lg border-2 border-success-brand bg-success-bg text-success px-2 py-0.5">{ans.shown}</span>
-                  </p>
-                )}
+                <p className="font-semibold" data-correct-answer>{t.daily.correctAnswer}{" "}
+                  <span dir={ans.lang === "he" ? "rtl" : "ltr"} lang={ans.lang} className="inline-block font-extrabold rounded-lg border-2 border-success-brand bg-success-bg text-success px-2 py-0.5">{ans.shown}</span>
+                </p>
                 {result.heard !== undefined && result.heard !== "" && <p className="text-sm text-muted">{t.daily.youSaid} <span dir="auto">{result.heard}</span></p>}
                 <p className="text-sm mt-1"><span dir="ltr" lang="en" className="font-bold">{q.word.lemma}</span> · <span dir="rtl">{q.word.he.slice(0, 2).join(" / ")}</span></p>
                 {q.word.example && <p className="text-sm text-muted" dir="ltr" lang="en">{q.word.example}</p>}
                 {comesBack && <p className="text-xs text-muted mt-1">{t.daily.willReturn}</p>}
-                {result.overridden && <p className="text-xs text-muted mt-1">{t.daily.overridden}</p>}
               </div>
               <button type="button" onClick={() => say(q.word.lemma, "en")} className="p-2 rounded-full bg-card text-primary shrink-0" aria-label={t.daily.hearAgain}><Volume2 size={20} /></button>
             </div>
-            {!result.ok && stage === "speak" && result.heard && (
+            {stage === "speak" && result.heard && (
               <Button block variant="secondary" onClick={overrideCorrect} data-override>{t.daily.iWasRight}</Button>
             )}
-            <Button block variant={result.ok ? "success" : "danger"} onMouseDown={keepFocus} onClick={next} disabled={saving} data-next>{saving ? t.common.loading : t.daily.next}</Button>
+            <Button block variant="danger" onMouseDown={keepFocus} onClick={next} disabled={saving} data-next>{saving ? t.common.loading : t.daily.next}</Button>
           </div>
         </div>
       )}
@@ -350,7 +360,7 @@ function Options({ options, correct, lang, result, onPick }: { options: string[]
  * One input for the whole step: it is never disabled or re-created between questions,
  * so the phone keyboard stays open and the screen doesn't jump.
  */
-function TypeAnswer({ question, lang, locked, onSubmit, onNext }: { question: string; lang: "en" | "he"; locked: boolean; onSubmit: (v: string) => void; onNext: () => void }) {
+function TypeAnswer({ question, lang, locked, correct, onSubmit, onNext }: { question: string; lang: "en" | "he"; locked: boolean; correct: boolean; onSubmit: (v: string) => void; onNext: () => void }) {
   const { t } = useI18n();
   const [answer, setAnswer] = useState({ question, text: "" });
   const v = answer.question === question ? answer.text : "";
@@ -361,7 +371,7 @@ function TypeAnswer({ question, lang, locked, onSubmit, onNext }: { question: st
       <input ref={ref} value={v} onChange={(e) => { if (!locked) setAnswer({ question, text: e.target.value }); }} data-answer-input
         dir={lang === "he" ? "rtl" : "ltr"} lang={lang} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="done"
         placeholder={lang === "he" ? "כתוב כאן…" : "Type here…"}
-        className="w-full rounded-2xl border-2 border-border bg-card px-4 py-3 text-xl font-bold focus:border-success-brand focus:outline-none" />
+        className={cn("w-full rounded-2xl border-2 px-4 py-3 text-xl font-bold focus:border-success-brand focus:outline-none", correct ? "border-success-brand bg-success-bg text-success" : "border-border bg-card")} />
       <Button type="submit" variant="success" block disabled={locked || !v.trim()} onMouseDown={(e) => e.preventDefault()} data-check>{t.daily.check}</Button>
     </form>
   );
@@ -370,7 +380,7 @@ function TypeAnswer({ question, lang, locked, onSubmit, onNext }: { question: st
 type MicState = "idle" | "listening" | "processing";
 let useFallbackOnly = false; // remembered for the session once the device recognizer fails (e.g. in some home-screen apps)
 
-function SpeakAnswer({ lang, disabled, fallback, onResult, onSkip }: { lang: "en" | "he"; disabled: boolean; fallback: boolean; onResult: (alts: string[]) => void; onSkip: () => void }) {
+function SpeakAnswer({ lang, disabled, correct, fallback, onResult, onSkip }: { lang: "en" | "he"; disabled: boolean; correct: boolean; fallback: boolean; onResult: (alts: string[]) => void; onSkip: () => void }) {
   const { t } = useI18n();
   const [state, setState] = useState<MicState>("idle");
   const [msg, setMsg] = useState<string | null>(null);
@@ -434,11 +444,11 @@ function SpeakAnswer({ lang, disabled, fallback, onResult, onSkip }: { lang: "en
   return (
     <div className="flex flex-col items-center gap-3">
       <button type="button" onClick={start} disabled={disabled || state === "processing"} aria-pressed={state === "listening"} data-mic
-        className={cn("grid place-items-center h-24 w-24 rounded-full text-white shadow-[0_5px_0_rgba(0,0,0,0.18)] active:translate-y-1 active:shadow-none transition-all disabled:opacity-50",
-          state === "listening" ? "bg-danger animate-pulse" : "bg-teal")}>
-        {state === "listening" ? <Square size={36} /> : <Mic size={44} />}
+        className={cn("grid place-items-center h-24 w-24 rounded-full text-white shadow-[0_5px_0_rgba(0,0,0,0.18)] active:translate-y-1 active:shadow-none transition-all", !correct && "disabled:opacity-50",
+          correct ? "bg-success-brand" : state === "listening" ? "bg-danger animate-pulse" : "bg-teal")}>
+        {correct ? <Check size={48} strokeWidth={3} /> : state === "listening" ? <Square size={36} /> : <Mic size={44} />}
       </button>
-      <span className="text-sm font-semibold text-teal" aria-live="polite">{state === "listening" ? t.daily.listening : state === "processing" ? t.daily.processing : t.daily.tapMic}</span>
+      <span className="text-sm font-semibold text-teal" aria-live="polite">{correct ? t.daily.correct : state === "listening" ? t.daily.listening : state === "processing" ? t.daily.processing : t.daily.tapMic}</span>
       {msg && <Notice tone="warning">{msg}</Notice>}
       {fails > 0 && !disabled && <Button variant="ghost" onClick={onSkip} data-skip>{t.daily.skipWord}</Button>}
     </div>

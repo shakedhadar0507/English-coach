@@ -555,7 +555,7 @@ navigation|n|ניווט|Navigation finds charging stations.
 route planning|col|תכנון מסלול|Route planning includes charging stops.
 road trip|col|טיול בדרכים|We did a road trip in an EV.
 charging stop|col|עצירת טעינה|We made one charging stop.
-queue|n|תור|There was a queue at the charger.
+queue|n|תור של אנשים/תור|There was a queue at the charger.
 infrastructure|n|תשתית|Charging infrastructure must grow.
 charging network|col|רשת טעינה|The charging network covers the whole country.
 grid capacity|col|קיבולת הרשת|Grid capacity limits fast chargers.
@@ -571,7 +571,7 @@ emissions-free|adj|ללא פליטות|Emissions-free transport is the goal.
 green transport|col|תחבורה ירוקה|Green transport is a city priority.
 low-emission zone|col|אזור דל פליטות|Old diesel cars can't enter the low-emission zone.
 congestion|n|עומס תנועה|Congestion is still a problem.
-traffic|n|תנועה|EVs don't solve traffic.
+traffic|n|תנועה בכביש/תנועה|EVs don't solve traffic.
 urban mobility|col|ניידות עירונית|Urban mobility is changing fast.
 bike lane|col|שביל אופניים|Bike lanes make cycling safer.
 walk|v|ללכת ברגל|Walk when you can.
@@ -586,7 +586,7 @@ connected car|col|רכב מחובר|A connected car sends data to the app.
 app|n|אפליקציה|I start charging from the app.
 safety|n|בטיחות|EVs score high on safety.
 crash test|col|מבחן ריסוק|The car passed the crash test.
-warranty|n|אחריות|The battery warranty is eight years.
+warranty|n|אחריות למוצר/אחריות|The battery warranty is eight years.
 resale value|col|ערך מכירה חוזרת|Resale value depends on the battery.
 used EV|col|רכב חשמלי משומש|A used EV is a good deal.
 hydrogen car|col|רכב מימן|Hydrogen cars are still rare.

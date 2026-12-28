@@ -24,7 +24,9 @@ export interface DailyWord {
 }
 
 export interface DailyState {
-  day: string; topics: string[]; stages: Stage[]; completed: boolean; bonusReadings: string[];
+  day: string; topics: string[]; stages: Stage[];
+  /** Steps passed over today: they count for the streak and can still be done. */
+  skipped: Stage[]; completed: boolean; bonusReadings: string[];
   words: DailyWord[];
 }
 
@@ -136,7 +138,7 @@ async function loadDaily(userId: string): Promise<DailyState> {
     let { rows: [row] } = await db.query("select * from daily_practice where user_id = private.uid() and day = $1", [today]);
     // A row can exist without words when a bonus reading was done before the practice was opened.
     if (!row || !row.words.length) {
-      const empty = { day: today, topics, stages: [] as Stage[], completed: false, bonusReadings: (row?.bonus_readings as string[]) ?? [], words: [] };
+      const empty = { day: today, topics, stages: [] as Stage[], skipped: [] as Stage[], completed: false, bonusReadings: (row?.bonus_readings as string[]) ?? [], words: [] };
       if (!topics.length) return empty;
       const ids = await pickWords(db, topics, today);
       if (!ids.length) return empty;
@@ -146,34 +148,41 @@ async function loadDaily(userId: string): Promise<DailyState> {
          returning *`, [today, ids]));
     }
     return {
-      day: today, topics, stages: row.stages, completed: !!row.completed_at, bonusReadings: row.bonus_readings,
+      day: today, topics, ...splitStages(row.stages), completed: !!row.completed_at, bonusReadings: row.bonus_readings,
       words: await loadWords(db, row.words, topics),
     };
   });
 }
 
+/** A skipped step is stored in the same list with a "skip:" prefix, until it is really done. */
+const SKIP = "skip:";
+function splitStages(stored: string[]) {
+  return { stages: STAGES.filter((s) => stored.includes(s)), skipped: STAGES.filter((s) => !stored.includes(s) && stored.includes(SKIP + s)) };
+}
+
 /**
- * Records a finished stage. After the first stage the words join the learner's
+ * Records a finished or skipped stage. After the first stage the words join the learner's
  * spaced-repetition deck; words answered wrong are flagged and due right away.
- * When all four stages are done the day counts for the streak.
+ * When all four stages are done or skipped the day counts for the streak.
  */
-export async function completeStage(userId: string, stage: Stage, wrongIds: string[]) {
+export async function completeStage(userId: string, stage: Stage, wrongIds: string[], skip = false) {
   return withUser(userId, async (db) => {
     const { today } = await userToday(db);
     const { rows: [row] } = await db.query("select * from daily_practice where user_id = private.uid() and day = $1 for update", [today]);
     if (!row) throw new HttpError(404, "no_practice_today");
     const wrong = wrongIds.filter((id) => (row.words as string[]).includes(id));
-    const stages = [...new Set([...(row.stages as string[]), stage])];
-    const done = STAGES.every((s) => stages.includes(s));
+    const stored = [...new Set([...(row.stages as string[]), skip ? SKIP + stage : stage])];
+    const { stages, skipped } = splitStages(stored);
+    const done = stages.length + skipped.length === STAGES.length;
     await db.query(
       `update daily_practice set stages = $2, mistakes = (select array(select distinct unnest(mistakes || $3::uuid[]))),
          completed_at = case when $4 and completed_at is null then now() else completed_at end
-       where user_id = private.uid() and day = $1`, [today, stages, wrong, done]);
+       where user_id = private.uid() and day = $1`, [today, [...stages, ...skipped.map((s) => SKIP + s)], wrong, done]);
     for (const id of row.words as string[]) {
       await db.query("insert into user_vocabulary (user_id, vocabulary_id, status) values (private.uid(), $1, 'learning') on conflict do nothing", [id]);
     }
     if (wrong.length) await db.query("update user_vocabulary set difficult = true, due = now() where user_id = private.uid() and vocabulary_id = any($1)", [wrong]);
-    return { stages, completed: done };
+    return { stages, skipped, completed: done };
   });
 }
 

@@ -64,11 +64,11 @@ passport|n|דרכון|Don't forget your passport.
 visa|n|ויזה/אשרה|Do I need a visa?
 ticket|n|כרטיס|I booked the tickets online.
 book|v|להזמין|I booked a hotel near the station.
-reservation|n|הזמנה|I have a reservation under my name.
+reservation|n|הזמנת מקום/הזמנה|I have a reservation under my name.
 hotel|n|מלון|The hotel is next to the beach.
 check in|pv|לעשות צ׳ק אין|We can check in at three.
 check out|pv|לעשות צ׳ק אאוט|Check out is at eleven.
-luggage|n|מטען/מזוודות|My luggage is lost.
+luggage|n|מזוודות/מטען|My luggage is lost.
 suitcase|n|מזוודה|My suitcase is too heavy.
 carry-on|n|תיק עלייה למטוס|I travel with only a carry-on.
 boarding pass|col|כרטיס עלייה למטוס|Show your boarding pass at the gate.
@@ -79,7 +79,7 @@ connection|n|טיסת המשך/חיבור|I missed my connection in Paris.
 layover|n|עצירת ביניים|We have a long layover in Istanbul.
 departure|n|המראה/יציאה|Departure is at eight.
 arrival|n|נחיתה/הגעה|Arrival time is four o'clock.
-destination|n|יעד|What's your final destination?
+destination|n|יעד נסיעה/יעד|What's your final destination?
 abroad|adv|בחו״ל|I've never lived abroad.
 tourist|n|תייר/תיירת|The city is full of tourists.
 sightseeing|n|סיור באתרים|We went sightseeing all day.
@@ -114,7 +114,7 @@ menu|n|תפריט|Can we see the menu, please?
 order|v|להזמין|Are you ready to order?
 waiter|n|מלצר/מלצרית|The waiter was very kind.
 table|n|שולחן|A table for two, please.
-reservation|n|הזמנה (מקום)|I made a reservation for eight.
+reservation|n|הזמנת מקום/הזמנה|I made a reservation for eight.
 bill|n|חשבון|Can we have the bill, please?
 tip|n|טיפ|We left a twenty percent tip.
 dish|n|מנה|What's the most popular dish?

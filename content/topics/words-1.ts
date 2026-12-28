@@ -60,7 +60,7 @@ investor|n|משקיע/משקיעה|The investor asked about our monthly growth.
 investment|n|השקעה|The investment will help us hire more people.
 invest|v|להשקיע|They invested two million dollars in the company.
 fundraising|n|גיוס כספים/גיוס הון|Fundraising took us almost six months.
-raise|v|לגייס|We want to raise a seed round this year.
+raise|v|לגייס כסף/לגייס|We want to raise a seed round this year.
 funding|n|מימון|The startup is looking for funding.
 round|n|סבב|They closed a round of five million dollars.
 seed round|col|סבב סיד|Our seed round was led by a local fund.
@@ -191,7 +191,7 @@ sign|v|לחתום|Please sign here.
 terms|n|תנאים|We agreed on the terms.
 commission|n|עמלה|Salespeople earn a commission on every deal.
 target|n|יעד|I reached my sales target early.
-quota|n|מכסה|The monthly quota is twenty deals.
+quota|n|מכסה חודשית/מכסה|The monthly quota is twenty deals.
 close|v|לסגור|We need to close this deal before the end of the month.
 demo|n|הדגמה|The demo convinced them.
 value|n|ערך|Focus on the value, not the price.

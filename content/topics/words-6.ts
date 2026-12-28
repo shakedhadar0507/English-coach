@@ -54,7 +54,7 @@ loyalty card|col|כרטיס מועדון|I have a loyalty card at the pharmacy.
 second-hand|adj|יד שנייה|I bought a second-hand bike.
 discount code|col|קוד הנחה|Enter the discount code at checkout.
 free|adj|חינם|The first month is free.
-cost|v|לעלות|How much does it cost?
+cost|v|לעלות כסף/לעלות|How much does it cost?
 overpriced|adj|יקר מדי|This restaurant is overpriced.
 reasonable|adj|סביר|The price is very reasonable.
 economical|adj|חסכוני|A small car is more economical.
@@ -333,7 +333,7 @@ mortgage|n|משכנתא|We took a mortgage for thirty years.
 personal loan|col|הלוואה אישית|I took a personal loan for the car.
 loan application|col|בקשת הלוואה|The loan application was approved.
 approve|v|לאשר|The bank approved the loan.
-reject|v|לדחות|The bank rejected my application.
+reject|v|לדחות בקשה/לדחות|The bank rejected my application.
 credit history|col|היסטוריית אשראי|A good credit history helps you get loans.
 creditworthy|adj|בעל כושר אשראי|The bank decided I was creditworthy.
 default|v|לא לעמוד בתשלומים|If you default, the bank takes the house.
@@ -388,7 +388,7 @@ compensation|n|פיצוי|He received compensation for the damage.
 damages|n|פיצויים|The court awarded damages.
 rights|n|זכויות|Know your rights as a tenant.
 consumer rights|col|זכויות צרכן|Consumer rights protect buyers.
-warranty|n|אחריות|The warranty is valid for one year.
+warranty|n|אחריות למוצר/אחריות|The warranty is valid for one year.
 cancellation|n|ביטול|The cancellation fee is fifty shekels.
 cancellation policy|col|מדיניות ביטול|Read the cancellation policy.
 insurance company|col|חברת ביטוח|The insurance company paid the claim.
@@ -399,7 +399,7 @@ apartment insurance|col|ביטוח דירה|Apartment insurance covers water dam
 car insurance|col|ביטוח רכב|Car insurance went up again.
 official|adj|רשמי|I need an official document.
 bureaucracy|n|בירוקרטיה|The bureaucracy here is terrible.
-appointment|n|תור/פגישה|I booked an appointment at the bank.
+appointment|n|תור שנקבע/תור/פגישה|I booked an appointment at the bank.
 paperwork|n|ניירת|There is a lot of paperwork.
 fill out|pv|למלא|Please fill out this form.
 proof of income|col|אישור הכנסה|The bank asked for proof of income.
