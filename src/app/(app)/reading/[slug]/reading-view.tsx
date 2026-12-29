@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { Check, Languages, Volume2, X } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { Button, ButtonLink, Card, cn } from "@/components/ui";
-import { speakSentences, splitSentences, stopSpeaking, type Accent } from "@/lib/client/speech";
+import { speakSentences, stopSpeaking, type Accent } from "@/lib/client/speech";
+import { splitSentences } from "@/lib/learning/words";
+import { TapText } from "@/components/tap-text";
 import { sfx } from "@/lib/client/sfx";
 import type { TopicReading } from "../../../../../content/topics/readings";
 
@@ -51,15 +53,16 @@ export function ReadingView({ reading, accent, rate }: { reading: TopicReading; 
           <Button variant="secondary" className="min-h-10 px-3 text-sm" onClick={() => setShowHe((v) => !v)} data-translate><Languages size={18} /> {showHe ? t.bonus.hideTranslation : t.bonus.showTranslation}</Button>
         </div>
         <p className="text-lg leading-relaxed" dir="ltr" lang="en">
-          {sentences.map((x, i) => <span key={i} className={cn("rounded transition-colors", current === i && "bg-primary-bg")} data-sentence={i}>{x} </span>)}
+          {sentences.map((x, i) => <span key={i} className={cn("rounded transition-colors", current === i && "bg-primary-bg")} data-sentence={i}><TapText text={x} /> </span>)}
         </p>
+        <p className="text-sm text-muted">{t.tap.hint}</p>
         {showHe && <p className="leading-relaxed text-muted border-t border-border pt-3" dir="rtl" lang="he" data-translation>{reading.text_he}</p>}
       </Card>
       <ol className="flex flex-col gap-4">
         {reading.questions.map((q, qi) => (
           <li key={qi}>
             <Card className="flex flex-col gap-3">
-              <p className="font-bold" dir="ltr" lang="en">{qi + 1}. {q.q}</p>
+              <p className="font-bold" dir="ltr" lang="en">{qi + 1}. <TapText text={q.q} /></p>
               {showHe && <p className="text-sm text-muted" dir="rtl">{q.q_he}</p>}
               <div className="grid gap-2">
                 {q.options.map((o, oi) => {

@@ -7,6 +7,7 @@ import { Check, ChevronLeft, ChevronRight, Ear, Keyboard, ListChecks, Mic, Party
 import { useI18n } from "@/i18n/client";
 import { Button, ButtonLink, Notice, cn } from "@/components/ui";
 import { speak, type Accent } from "@/lib/client/speech";
+import { TapText } from "@/components/tap-text";
 import { sfx } from "@/lib/client/sfx";
 import { canRecord, deviceRecognition, recognizeOnce, recordClip } from "@/lib/client/word-speech";
 import { useVisibleArea } from "@/lib/client/use-visible-area";
@@ -302,7 +303,7 @@ function StageRun({ stage, words, accent, rate, speechFallback, onComplete, onSk
                 </p>
                 {result.heard !== undefined && result.heard !== "" && <p className="text-sm text-muted">{t.daily.youSaid} <span dir="auto">{result.heard}</span></p>}
                 <p className="text-sm mt-1"><span dir="ltr" lang="en" className="font-bold">{q.word.lemma}</span> · <span dir="rtl">{q.word.he.slice(0, 2).join(" / ")}</span></p>
-                {q.word.example && <p className="text-sm text-muted" dir="ltr" lang="en">{q.word.example}</p>}
+                {q.word.example && <p className="text-sm text-muted" dir="ltr" lang="en"><TapText text={q.word.example} /></p>}
                 {comesBack && <p className="text-xs text-muted mt-1">{t.daily.willReturn}</p>}
               </div>
               <button type="button" onClick={() => say(q.word.lemma, "en")} className="p-2 rounded-full bg-card text-primary shrink-0" aria-label={t.daily.hearAgain}><Volume2 size={20} /></button>

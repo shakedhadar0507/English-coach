@@ -89,10 +89,6 @@ export function speak(text: string, opts: SpeakOptions): Promise<void> {
 }
 
 /** Splits a passage into sentences, so it can be read with natural pauses and shown sentence by sentence. */
-export function splitSentences(text: string): string[] {
-  return (text.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) ?? [text]).map((x) => x.trim()).filter(Boolean);
-}
-
 /**
  * Reads a passage one sentence at a time (short pauses between sentences sound far less robotic than one long
  * utterance, and iPhone sometimes cuts long utterances off). All utterances are queued synchronously inside the tap.

@@ -45,6 +45,7 @@
 
 ## Privacy
 - Raw audio is never uploaded or stored; speech recognition runs in the browser.
+- Tapped words and sentences go to Azure Translator when its key is set: app text only, nothing about the learner.
 - Text goes to an AI provider only when that feature is enabled. With a free tier (e.g. Gemini), the provider may use data
   to improve its services — documented in the AI guide.
 - Export and delete of all learning data are available in Settings. Deleting the account asks for the password again and removes

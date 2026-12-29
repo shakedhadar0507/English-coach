@@ -1,3 +1,4 @@
+import { TapText } from "@/components/tap-text";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/server/session";
 import { wordDetail } from "@/lib/server/services/vocab";
@@ -39,7 +40,7 @@ export default async function WordPage({ params }: PageProps<"/practice/vocabula
         <h2 className="font-bold mb-3">{t.vocab.examples}</h2>
         <ul className="flex flex-col gap-2">
           {w.examples.map((e: { sentence_en: string; translation_he: string | null }, i: number) => (
-            <li key={i} className="rounded-xl bg-surface p-3"><En block>{e.sentence_en}</En>{e.translation_he && <p className="text-sm text-muted mt-1">{e.translation_he}</p>}</li>
+            <li key={i} className="rounded-xl bg-surface p-3"><En block><TapText text={e.sentence_en} /></En>{e.translation_he && <p className="text-sm text-muted mt-1">{e.translation_he}</p>}</li>
           ))}
         </ul>
         {(w.synonyms?.length > 0 || w.antonyms?.length > 0 || w.related?.length > 0) && (

@@ -235,6 +235,6 @@ export const en: Messages = {
     none: "No recurring mistakes right now. Well done.", practice: "Focused practice", markResolved: "Mark as resolved", resolved: "Marked as resolved",
     wrong: "What you wrote", right: "Correct", times: "{n} times", noPractice: "No exercises for this topic yet.",
   },
-  tap: { title: "Word meaning", baseForm: "Base form of the word:", machine: "Automatic translation. It may be inaccurate.", notFound: "No translation found for this word.", hint: "Tap any English word to see its meaning." },
+  tap: { title: "Word meaning", baseForm: "Base form of the word:", machine: "Automatic translation. It may be inaccurate.", notFound: "No translation available right now.", hint: "Tap a word to see its meaning and the sentence in Hebrew.", extend: "Tap another word in the sentence to translate the whole phrase." },
   levels: { A1: "Beginner", A2: "Elementary", B1: "Intermediate", B2: "Upper intermediate", C1: "Advanced", C2: "Proficient" },
 };

@@ -1,5 +1,8 @@
+import { createServer } from "node:http";
 import { test, expect, devices, type Page } from "@playwright/test";
 
+/** The server must run with AZURE_TRANSLATOR_KEY=test and AZURE_TRANSLATOR_ENDPOINT=http://127.0.0.1:<this port>. */
+const TRANSLATOR_PORT = Number(process.env.E2E_TRANSLATOR_PORT ?? 0);
 const EMAIL = process.env.E2E_EMAIL ?? "owner@example.com";
 const PASSWORD = process.env.E2E_PASSWORD ?? "TestPassword123";
 
@@ -433,6 +436,51 @@ test.describe.serial("English Coach", () => {
     const page = shared;
     await page.goto("/reading/garage-to-global");
     expect(await page.locator("[data-sentence]").count()).toBeGreaterThan(2);
+  });
+
+  test("tapping a word shows its meaning, a second tap makes a phrase, and the sentence is in Hebrew", async () => {
+    const page = shared;
+    await page.goto("/reading/garage-to-global");
+    // Our own written translation, not a machine's.
+    await page.locator("[data-sentence='0'] [data-word='1']").click();
+    const sheet = page.locator("[data-lookup]");
+    await expect(sheet.locator("[data-sentence-he]")).toHaveText(/[א-ת]/);
+    await expect(sheet.locator("[data-selected]").first()).toBeVisible();
+    const before = await sheet.locator("[data-selected]").count();
+    await sheet.locator("[data-word]").last().click();
+    expect(await sheet.locator("[data-selected]").count()).toBeGreaterThan(before);
+    const get = async (s: string, from: number, to = from, expand = 1) =>
+      (await page.request.get(`/api/vocab/lookup?${new URLSearchParams({ s, from: String(from), to: String(to), expand: String(expand) })}`)).json();
+    // A tapped word grows to the expression it belongs to, also in another form.
+    expect(await get("We compared interest rates at two banks.", 3)).toMatchObject({ term: "interest rates", lemma: "interest rate", source: "dictionary" });
+    expect((await page.request.get("/api/vocab/lookup?s=hello&from=5&to=5")).status()).toBe(400);
+  });
+
+  test("sentences and phrases outside our content go to the translator once", async () => {
+    test.skip(!TRANSLATOR_PORT, "E2E_TRANSLATOR_PORT not set");
+    const sent: string[] = [];
+    let down = true;
+    const fake = createServer((req, res) => {
+      let body = "";
+      req.on("data", (c) => { body += c; });
+      req.on("end", () => {
+        if (down || req.headers["ocp-apim-subscription-key"] !== "test") { res.statusCode = 403; res.end("{}"); return; }
+        sent.push(JSON.parse(body)[0].Text);
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify([{ translations: [{ text: "תרגום לבדיקה", to: "he" }] }]));
+      });
+    });
+    await new Promise<void>((r) => fake.listen(TRANSLATOR_PORT, "127.0.0.1", r));
+    try {
+      const s = `The purple walrus ${Date.now()} juggled quietly.`;
+      const ask = () => shared.request.get(`/api/vocab/lookup?${new URLSearchParams({ s, from: "1", to: "2" })}`);
+      const failed = await ask();
+      expect(failed.headers()["cache-control"]).toBe("no-store");
+      expect(await failed.json()).toMatchObject({ source: "none", he: [], sentence_he: null });
+      down = false;
+      for (let i = 0; i < 2; i++) expect(await (await ask()).json()).toMatchObject({ term: "purple walrus", he: ["תרגום לבדיקה"], source: "machine", sentence_he: "תרגום לבדיקה", sentence_machine: true });
+      expect(sent.filter((x) => x === s)).toHaveLength(1);
+    } finally { fake.closeAllConnections(); await new Promise((r) => fake.close(r)); }
   });
 
   test("PWA manifest and service worker are served", async ({ request }) => {

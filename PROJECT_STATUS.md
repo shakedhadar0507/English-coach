@@ -19,7 +19,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, not fully verified · �
 | Daily plan (reviews, mistakes, lessons by weakness, productive task, new words) | ✅ | Unit tests; shown on Home in E2E |
 | Lesson player (16 exercise types incl. word cards, match pairs, read aloud, translate to Hebrew; instruction on every exercise; sticky actions; sounds; summary) | ✅ | E2E completes a vocab lesson (cards + matching) and checks instructions |
 | Content: 130 lessons, 2,776 exercises (median 20 per lesson), 597 words in 40 themed sets, reading course | ✅ | `npm run content:validate`: 0 errors |
-| Tap any English word for its Hebrew meaning (course dictionary → built-in common words → free MyMemory, cached) | ✅ | E2E taps a word |
+| Tap any English word for its Hebrew meaning and the sentence in Hebrew; tap a second word for a phrase (own dictionary and written translations → Azure Translator, cached) | ✅ | E2E taps a word |
 | Placement feedback after every answer + "I don't know" | ✅ | E2E checks right/wrong + correct option on every question |
 | Daily reminder push at ~20:00 Israel time if no practice today (Vercel Cron, once per local day) | ✅ | Local end-to-end test: encrypted push delivered and decrypted; not resent same day; skipped after practice. Real iPhone delivery needs the app on the home screen |
 | Vocabulary SRS (FSRS, flashcard/recognition/production, mastery needs production) | ✅ | Unit + integration tests; E2E learns words |

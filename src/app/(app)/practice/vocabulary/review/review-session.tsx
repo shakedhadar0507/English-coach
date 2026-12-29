@@ -7,6 +7,7 @@ import { Badge, Button, ButtonLink, Card, EmptyState, En, Notice, ProgressBar, S
 import { postOrQueue } from "@/lib/client/offline-queue";
 import { newId } from "@/lib/client/use-active-time";
 import { speak, type Accent } from "@/lib/client/speech";
+import { TapText } from "@/components/tap-text";
 import { sfx } from "@/lib/client/sfx";
 import { Check, X } from "lucide-react";
 
@@ -156,7 +157,7 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
                 </div>
               ))}
             </div>
-            {example && <div className="rounded-xl bg-surface p-3"><En block>{example.sentence_en}</En>{example.translation_he && locale === "he" && <p className="text-sm text-muted mt-1">{example.translation_he}</p>}</div>}
+            {example && <div className="rounded-xl bg-surface p-3"><En block><TapText text={example.sentence_en} /></En>{example.translation_he && locale === "he" && <p className="text-sm text-muted mt-1">{example.translation_he}</p>}</div>}
               <div>
                 <p className="text-sm font-semibold mb-1">{t.vocab.howWell}</p>
                 <p className="text-xs text-muted mb-2">{t.vocab.ratingHelp}</p>
@@ -184,7 +185,7 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
                     <span dir={c.mode === "production" ? "ltr" : "rtl"} lang={c.mode === "production" ? "en" : "he"} className="inline-block font-extrabold rounded-lg border-2 border-success-brand bg-success-bg text-success px-2 py-0.5">{c.mode === "production" ? c.lemma : he[0]}</span>
                 </p>
                 <p className="text-sm mt-1"><En className="font-bold">{c.lemma}</En> · <span dir="rtl" lang="he">{he.slice(0, 2).join(" / ")}</span></p>
-                {example && <En block className="text-sm text-muted">{example.sentence_en}</En>}
+                {example && <En block className="text-sm text-muted"><TapText text={example.sentence_en} /></En>}
               </div>
               <button type="button" onClick={say} className="p-2 rounded-full bg-card text-primary shrink-0" aria-label={t.player.listen}><Volume2 size={20} /></button>
             </div>
