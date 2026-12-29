@@ -47,7 +47,7 @@ reliable supply|col|אספקה אמינה|Hospitals need a reliable supply of po
 baseload|n|עומס בסיס|Gas plants provide baseload power.
 peak demand|col|ביקוש שיא|Peak demand is on hot summer evenings.
 blackout|n|הפסקת חשמל|The heat wave caused a blackout.
-outage|n|הפסקה/השבתה|There was a power outage downtown.
+outage|n|הפסקת חשמל/השבתה|There was a power outage downtown.
 energy efficiency|col|התייעלות אנרגטית|Energy efficiency is the cheapest solution.
 efficient|adj|יעיל|LED lights are more efficient.
 inefficient|adj|לא יעיל|Old air conditioners are inefficient.
@@ -125,7 +125,7 @@ wind speed|col|מהירות רוח|Wind speed is higher at sea.
 turbine blade|col|להב טורבינה|Each turbine blade is sixty meters long.
 fuel|n|דלק|Fuel prices are rising.
 burn|v|לשרוף|Burning fuel releases carbon.
-combustion|n|שריפה/בעירה|Combustion engines are being replaced.
+combustion|n|בעירה/שריפה|Combustion engines are being replaced.
 exhaust|n|גזי פליטה|Car exhaust pollutes city air.
 energy mix|col|תמהיל אנרגיה|Gas is half of Israel's energy mix.
 share of renewables|col|שיעור האנרגיות המתחדשות|The share of renewables keeps rising.
@@ -172,14 +172,14 @@ agrivoltaics|n|אגרו וולטאי|Agrivoltaics combine farming and solar pane
 floating solar|col|מערכת סולארית צפה|Floating solar is built on reservoirs.
 dual use|col|שימוש כפול|Dual use saves land.
 solar water heater|col|דוד שמש|Almost every home in Israel has a solar water heater.
-water heater|col|דוד|Turn on the water heater.
+water heater|col|דוד מים/דוד|Turn on the water heater.
 sun|n|שמש|The sun shines most of the year here.
 sunshine|n|אור שמש|Israel has plenty of sunshine.
 sunny|adj|שמשי|It's a sunny region.
 solar radiation|col|קרינת שמש|Solar radiation is strong in the desert.
 irradiance|n|עוצמת קרינה|Irradiance is highest at noon.
 angle|n|זווית|The panels are set at a 30-degree angle.
-tilt|n|הטיה|The tilt of the panels matters.
+tilt|n|זווית הטיה/הטיה|The tilt of the panels matters.
 orientation|n|כיוון|South orientation is best here.
 face south|ph|לפנות דרומה|The panels should face south.
 shade|n|צל|Shade from trees reduces output.
@@ -205,7 +205,7 @@ production|n|ייצור|Production peaks in June.
 peak hours|col|שעות שיא|Solar produces most at peak hours.
 efficiency|n|נצילות|Panel efficiency is about 22 percent.
 degradation|n|ירידת ביצועים|Panels lose a little efficiency each year.
-warranty|n|אחריות|The panels have a 25-year warranty.
+warranty|n|אחריות למוצר/אחריות|The panels have a 25-year warranty.
 performance guarantee|col|אחריות ביצועים|There is a performance guarantee for 25 years.
 inverter|n|ממיר|The inverter is the heart of the system.
 string|n|שרשרת פאנלים|Each string has twelve panels.
@@ -217,7 +217,7 @@ home battery|col|סוללה ביתית|A home battery gives power at night.
 backup power|col|חשמל גיבוי|Backup power is useful in emergencies.
 direct current|col|זרם ישר|Panels produce direct current.
 alternating current|col|זרם חילופין|Homes use alternating current.
-voltage|n|מתח|Check the voltage before you touch it.
+voltage|n|מתח חשמלי/מתח|Check the voltage before you touch it.
 electrician|n|חשמלאי|An electrician must sign the report.
 permit|n|היתר|You need a permit for a large system.
 license|n|רישיון|The producer needs a license.
@@ -407,7 +407,7 @@ pruning waste|col|גזם|Pruning waste is collected on Thursdays.
 construction waste|col|פסולת בניין|Construction waste is a big problem in Israel.
 rinse|v|לשטוף|Rinse the bottle before recycling.
 flatten|v|לשטח|Flatten the boxes to save space.
-lid|n|מכסה|Remove the lid before recycling.
+lid|n|מכסה של כלי/מכסה|Remove the lid before recycling.
 label|n|תווית|Check the label for the recycling symbol.
 recycling symbol|col|סמל מחזור|Look for the recycling symbol.
 contamination|n|זיהום (פסולת)|Food contamination ruins recycling.
@@ -520,7 +520,7 @@ dune|n|דיונה|Sand dunes move with the wind.
 oasis|n|נווה מדבר|Ein Gedi is an oasis.
 cave|n|מערה|We explored a cave.
 waterfall|n|מפל|There's a waterfall at the end of the trail.
-wetland|n|ביצה/אזור לח|Wetlands are important for birds.
+wetland|n|אזור ביצות/ביצה|Wetlands are important for birds.
 Hula Valley|n|עמק החולה|Millions of birds stop in the Hula Valley.
 bird|n|ציפור|Many birds migrate over Israel.
 migration|n|נדידה|Bird migration happens in spring and autumn.

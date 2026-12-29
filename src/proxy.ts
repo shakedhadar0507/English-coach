@@ -6,7 +6,7 @@ import { contentSecurityPolicy } from "@/lib/server/csp";
  * Optimistic redirect for signed-out visitors. Real authorization happens on
  * the server for every page and API route (requireUser / requireApiUser).
  */
-const PUBLIC = [/^\/login/, /^\/api\/auth\//, /^\/api\/health/, /^\/api\/signup$/, /^\/api\/cron\//, /^\/offline/, /^\/manifest/, /^\/sw\.js/, /^\/icons\//, /^\/favicon/];
+const PUBLIC = [/^\/login/, /^\/reset-password$/, /^\/email-confirmed$/, /^\/api\/auth\//, /^\/api\/health/, /^\/api\/signup$/, /^\/api\/cron\//, /^\/offline/, /^\/manifest/, /^\/sw\.js/, /^\/icons\//, /^\/favicon/];
 
 /** Passes the request on with a fresh nonce; Next.js reads it from the request's policy header and tags its own scripts. */
 function next(request: NextRequest) {

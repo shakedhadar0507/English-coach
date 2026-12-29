@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Download, LogOut, Share, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n/client";
+import { DeleteAccount } from "@/components/delete-account";
+import { VerifyEmail } from "@/components/verify-email";
 import { Badge, Button, Card, Notice } from "@/components/ui";
 
 type Prefs = {
@@ -21,8 +23,8 @@ async function post(url: string, body: unknown, method = "POST") {
   return res.json();
 }
 
-export function SettingsForm({ prefs: p0, goals: g0, level, levelSource, email, aiSpent, push }: {
-  prefs: Prefs; goals: string[]; level: string | null; levelSource: string | null; email: string; aiSpent: number; push: { configured: boolean; publicKey: string | null };
+export function SettingsForm({ prefs: p0, goals: g0, level, levelSource, email, askVerify, emailVerified, aiSpent, push }: {
+  prefs: Prefs; goals: string[]; level: string | null; levelSource: string | null; email: string; askVerify: boolean; emailVerified: boolean; aiSpent: number; push: { configured: boolean; publicKey: string | null };
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -189,10 +191,13 @@ export function SettingsForm({ prefs: p0, goals: g0, level, levelSource, email, 
         <p className="text-sm text-muted leading-relaxed">{t.settings.privacyBody}</p>
         <a href="/api/data/export" className="inline-flex items-center justify-center gap-2 min-h-11 rounded-xl border border-border bg-surface font-semibold" download><Download size={18} /> {t.settings.export}</a>
         <Button variant="danger" onClick={deleteAll}><Trash2 size={18} /> {t.settings.deleteAll}</Button>
+        <DeleteAccount />
       </Card>
 
-      <Card className="flex items-center justify-between">
-        <span className="text-sm text-muted" dir="ltr">{email}</span>
+      {askVerify && <VerifyEmail email={email} />}
+
+      <Card className="flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 flex flex-col items-start gap-1"><span className="text-sm text-muted break-all" dir="ltr">{email}</span>{emailVerified && <Badge tone="success">{t.account.verified}</Badge>}</span>
         <Button variant="ghost" onClick={logout}><LogOut size={18} /> {t.settings.logout}</Button>
       </Card>
     </div>

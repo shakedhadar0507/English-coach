@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withOwner, withUser } from "@/lib/server/db";
 import { HttpError } from "@/lib/server/http";
 import { enforceLimit } from "@/lib/server/rate-limit";
+import { DELETED_SPEND_KEY } from "@/lib/server/services/account";
 import { getAiConfig, type AiFeature } from "./config";
 import { estimateCost, priceFor, reservationFor } from "./pricing";
 
@@ -15,7 +16,8 @@ export interface ChatMessage { role: "system" | "user" | "assistant"; content: s
 async function appBudgetLeft(estimate: number, cap: number) {
   const { rows } = await withOwner((db) => db.query(
     `select coalesce(sum(case when status = 'reserved' and created_at > now() - interval '15 minutes' then reserved_cost_usd
-                              when status in ('committed', 'failed') then estimated_cost_usd else 0 end), 0)::float as spent
+                              when status in ('committed', 'failed') then estimated_cost_usd else 0 end), 0)::float
+       + coalesce((select value::float from private.app_settings where key = ${DELETED_SPEND_KEY}), 0) as spent
      from ai_usage where created_at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc'`));
   return rows[0].spent + estimate <= cap;
 }

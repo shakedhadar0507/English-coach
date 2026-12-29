@@ -41,11 +41,11 @@ strength training|col|אימון כוח|Strength training prevents injuries.
 weights|n|משקולות|I lift weights twice a week.
 core|n|שרירי ליבה|A strong core helps runners.
 push-up|n|שכיבת סמיכה|I do fifty push-ups every morning.
-pull-up|n|מתח|He can do twenty pull-ups.
+pull-up|n|עליית מתח/מתח|He can do twenty pull-ups.
 squat|n|סקוואט|Squats make your legs strong.
 plank|n|פלאנק|Hold the plank for one minute.
 set|n|סט|Do three sets of ten.
-rep|n|חזרה|Ten reps per set.
+rep|n|חזרה בתרגיל/חזרה|Ten reps per set.
 flexibility|n|גמישות|Yoga improves flexibility.
 yoga|n|יוגה|I do yoga on rest days.
 swim|v|לשחות|I swim on Mondays.
@@ -82,7 +82,7 @@ lungs|n|ריאות|Running makes your lungs stronger.
 back pain|col|כאב גב|I have back pain from sitting too much.
 hip|n|ירך/אגן|My hip hurts when I run.
 hamstring|n|שריר ירך אחורי|I pulled my hamstring.
-calf|n|שוק|My calf is tight.
+calf|n|שריר השוק/שוק|My calf is tight.
 foot|n|כף רגל|My foot hurts.
 posture|n|יציבה|Good posture prevents back pain.
 stress relief|col|הפגת מתחים|Running is my stress relief.
@@ -137,7 +137,7 @@ accommodation|n|לינה|Accommodation is expensive in Paris.
 hostel|n|אכסניה|We stayed in a hostel.
 Airbnb|n|דירת אירוח|We rented an Airbnb near the beach.
 room service|col|שירות חדרים|We ordered room service.
-reception|n|קבלה|Ask at reception.
+reception|n|דלפק קבלה/קבלה|Ask at reception.
 single room|col|חדר ליחיד|I booked a single room.
 double room|col|חדר זוגי|We need a double room.
 breakfast included|ph|כולל ארוחת בוקר|Is breakfast included?
@@ -412,7 +412,7 @@ burst into tears|ph|לפרוץ בבכי|She burst into tears when she heard the 
 keep calm|ph|לשמור על קור רוח|Keep calm and carry on.
 `,
   "economy-news": `
-media|n|תקשורת|The media covered the story all day.
+media|n|אמצעי התקשורת/תקשורת|The media covered the story all day.
 press|n|עיתונות|The press asked many questions.
 newspaper|n|עיתון|I read the newspaper online.
 news site|col|אתר חדשות|Which news site do you read?

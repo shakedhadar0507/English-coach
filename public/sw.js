@@ -44,7 +44,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith((async () => {
       try {
         const res = await fetch(req);
-        if (res.ok && !res.redirected && !url.pathname.startsWith("/login")) {
+        if (res.ok && !res.redirected && !/^\/(login|reset-password|email-confirmed)/.test(url.pathname)) {
           const copy = res.clone();
           caches.open(PAGES).then((c) => c.put(req, copy)).then(() => trimPages());
         }

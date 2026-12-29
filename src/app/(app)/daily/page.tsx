@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/server/session";
 import { withUser } from "@/lib/server/db";
 import { getPreferences } from "@/lib/server/repo/user";
-import { getDaily, type Stage } from "@/lib/server/services/daily";
+import { getDaily } from "@/lib/server/services/daily";
 import { homeStats } from "@/lib/server/services/stats";
 import { transcribeAvailable } from "@/lib/ai/transcribe";
 import { getT } from "@/lib/server/locale";
@@ -24,7 +24,7 @@ export default async function DailyPage() {
     );
   }
   return (
-    <DailyRunner words={daily.words} doneStages={daily.stages as Stage[]} accent={prefs.accent} rate={prefs.voice_rate}
+    <DailyRunner words={daily.words} doneStages={daily.stages} skippedStages={daily.skipped} accent={prefs.accent} rate={prefs.voice_rate}
       speechFallback={transcribeAvailable()} streak={stats.streak.current} />
   );
 }

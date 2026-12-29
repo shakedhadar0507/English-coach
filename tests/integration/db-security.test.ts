@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { ADMIN_URL, createUser, freshDatabase } from "./helpers";
 import { withOwner, withUser } from "@/lib/server/db";
+import { removeAccount } from "@/lib/server/services/account";
 import { withinLimit } from "@/lib/server/rate-limit";
 import { newCardState, review, Rating } from "@/lib/learning/srs";
 
@@ -160,5 +161,25 @@ run("database security and atomic operations", () => {
       const r = await pool.query(`select count(*)::int as n from ${t} where ${col} = $1`, [alice]);
       expect(r.rows[0].n, t).toBe(0);
     }
+  });
+
+  it("removes an account completely and keeps its AI spending in the app-wide total", async () => {
+    await pool.query("insert into auth_verifications (identifier, value, \"expiresAt\") values ('reset-password:t', $1, now() + interval '1 hour')", [bob]);
+    const carol = await createUser(pool, "carol@example.com");
+    // Every table that points at an account must let it go: a new one without "on delete cascade" fails here.
+    const { rows: blocking } = await pool.query(
+      "select conrelid::regclass::text as t from pg_constraint where contype = 'f' and confrelid = 'public.auth_users'::regclass and confdeltype <> 'c'");
+    expect(blocking).toEqual([]);
+    const spent = async () => Number((await pool.query("select coalesce(sum(value::numeric), 0) as v from private.app_settings where key like 'ai_spend_deleted:%'")).rows[0].v);
+    const { rows: [m] } = await pool.query("select private.month_spend($1)::float as v", [bob]);
+    expect(m.v).toBeGreaterThan(0);
+    await withOwner((db) => removeAccount(db, bob), pool);
+    expect(await spent()).toBeCloseTo(m.v, 5);
+    await withOwner((db) => removeAccount(db, carol), pool);
+    expect(await spent()).toBeCloseTo(m.v, 5);
+    for (const sql of ["select 1 from auth_users where id = $1", "select 1 from auth_verifications where value = $1::text", "select 1 from profiles where id = $1", "select 1 from ai_usage where user_id = $1"]) {
+      expect((await pool.query(sql, [bob])).rowCount, sql).toBe(0);
+    }
+    expect((await pool.query("select 1 from private.allowed_emails where email in ('bob@example.com', 'carol@example.com')")).rowCount).toBe(0);
   });
 });

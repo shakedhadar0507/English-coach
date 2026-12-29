@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/server/session";
 import { withUser } from "@/lib/server/db";
 import { getGoals, getPreferences, getProfile } from "@/lib/server/repo/user";
 import { pushConfigured, vapidPublicKey } from "@/lib/server/push";
+import { mailConfigured } from "@/lib/server/mail";
 import { getT, getTheme } from "@/lib/server/locale";
 import { PageHeader } from "@/components/ui";
 import { SettingsForm } from "./settings-form";
@@ -18,7 +19,7 @@ export default async function SettingsPage() {
     <div>
       <PageHeader title={t.settings.title} />
       <SettingsForm prefs={{ ...prefs, theme }} goals={goals.map((g) => g.goal)} level={profile.current_level} levelSource={profile.level_source}
-        email={user.email} aiSpent={ai.spent} push={{ configured: await pushConfigured(), publicKey: await vapidPublicKey() }} />
+        email={user.email} askVerify={!user.emailVerified && mailConfigured()} emailVerified={user.emailVerified} aiSpent={ai.spent} push={{ configured: await pushConfigured(), publicKey: await vapidPublicKey() }} />
     </div>
   );
 }

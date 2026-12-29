@@ -157,20 +157,30 @@ test.describe.serial("English Coach", () => {
     expect(errors).toEqual([]);
   });
 
-  test("daily practice: a step can be put off, and a word flips to its translation", async () => {
+  test("daily practice: skipped steps count for the streak and stay open, and a word flips to its translation", async () => {
     const page = shared;
     await page.goto("/daily");
-    // Put off every step from its intro or from inside it; nothing counts as done.
+    // Skip every step from its intro or from inside it.
     await page.locator("[data-skip-stage]").click();
     await page.locator("[data-start-stage=listen]").click();
     await page.locator("[data-play]").waitFor();
     await page.locator("[data-skip-stage]").click();
     await expect(page.locator("[data-start-stage=write]")).toBeVisible();
     await page.locator("[data-skip-stage]").click();
+    await expect(page.locator("[data-start-stage=speak]")).toBeVisible();
+    // Three of four: the streak has not started yet, and the skips are remembered.
+    await page.goto("/");
+    await expect(page.locator("[data-streak]")).toHaveAttribute("data-streak", "0");
+    await expect(page.locator("[data-stage][data-skipped]")).toHaveCount(3);
+    await page.goto("/daily");
     await page.locator("[data-skip-stage]").click();
     await expect(page.locator("[data-stages-left]")).toBeVisible();
     await expect(page.locator("[data-start-stage]")).toHaveCount(4);
     await expect(page.locator("[data-stage][data-done]")).toHaveCount(0);
+    await page.goto("/");
+    await expect(page.locator("[data-streak]")).toHaveAttribute("data-streak", "1");
+    await page.locator("[data-finish-skipped]").click();
+    await page.waitForURL("/daily");
 
     // Typing: the step fills the visible area, the page stays still and the field keeps focus between questions.
     const words = await dailyWords(page);
@@ -197,11 +207,9 @@ test.describe.serial("English Coach", () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
-  test("daily practice: four steps, wrong answers come back, streak counts only when all are done", async () => {
+  test("daily practice: four steps, wrong answers come back, skipped steps can be completed", async () => {
     const page = shared;
-    await page.goto("/");
-    await page.locator("[data-start-daily]").click();
-    await page.waitForURL("/daily");
+    await page.goto("/daily");
     const words = await dailyWords(page);
     expect(words).toHaveLength(5);
     // Words come mixed from the chosen topics.
@@ -209,10 +217,6 @@ test.describe.serial("English Coach", () => {
       await runStage(page, words, stage);
       await expect(page.locator(`[data-stage=${stage}][data-done]`)).toBeVisible();
     }
-    // Three of four steps: the streak has not started yet.
-    await page.goto("/");
-    await expect(page.locator("[data-streak]")).toHaveAttribute("data-streak", "0");
-    await page.locator("[data-start-daily]").click();
     await runStage(page, words, "speak");
     await expect(page.locator("[data-daily-done]")).toBeVisible();
     await page.goto("/");

@@ -35,7 +35,7 @@ need|n|צורך|We found a need nobody was solving.
 early adopter|col|לקוח חלוץ/מאמץ מוקדם|Early adopters forgive a few bugs.
 product-market fit|col|התאמת מוצר לשוק|We reached product-market fit after two years.
 hypothesis|n|השערה|Our hypothesis was that people would pay monthly.
-assumption|n|הנחה|Test every assumption before you spend money.
+assumption|n|הנחת יסוד/הנחה|Test every assumption before you spend money.
 lean|adj|רזה/חסכוני|We run a lean team of five people.
 agile|adj|גמיש/זריז|Small companies are more agile than big ones.
 flexible|adj|גמיש|We have flexible working hours.
@@ -50,7 +50,7 @@ chaos|n|כאוס/בלגן|The first months were pure chaos.
 office space|col|משרדים/שטח משרדים|We moved into a bigger office space.
 coworking space|col|מתחם עבודה משותף|We started in a coworking space in Tel Aviv.
 accelerator|n|מאיץ|They joined a startup accelerator for three months.
-incubator|n|חממה|The university has its own incubator.
+incubator|n|חממת סטארטאפים/חממה|The university has its own incubator.
 ecosystem|n|אקוסיסטם/מערכת אקולוגית|Israel has a strong startup ecosystem.
 network|n|רשת קשרים|A strong network opens many doors.
 networking|n|נטוורקינג/יצירת קשרים|Networking events helped us find investors.
@@ -178,7 +178,7 @@ bridge loan|col|הלוואת גישור|We took a bridge loan until the next rou
 debt financing|col|מימון באמצעות חוב|Debt financing doesn't dilute the founders.
 discount rate|col|שיעור הנחה|The note has a twenty percent discount rate.
 valuation cap|col|תקרת שווי|The valuation cap is eight million.
-fundraise|v|לגייס|We will fundraise again in a year.
+fundraise|v|לגייס כסף/לגייס|We will fundraise again in a year.
 deck|n|מצגת|Can you send me your deck?
 narrative|n|סיפור/נרטיב|A strong narrative makes investors remember you.
 vision slide|col|שקף חזון|End your pitch with the vision slide.
@@ -269,7 +269,7 @@ onboarding|n|קליטה|Onboarding takes about two weeks.
 retain|v|לשמר|It is hard to retain good people.
 turnover|n|תחלופת עובדים|Employee turnover is very high.
 hire|n|גיוס/עובד חדש|Our new hire starts on Sunday.
-recruit|v|לגייס|We recruit mostly through referrals.
+recruit|v|לגייס עובדים/לגייס|We recruit mostly through referrals.
 restructure|v|לארגן מחדש|The company restructured its teams.
 reorganization|n|ארגון מחדש|The reorganization created two new departments.
 department|n|מחלקה|She runs the finance department.
@@ -343,7 +343,7 @@ pilot|n|פיילוט|The client agreed to a three-month pilot.
 renewal|n|חידוש|The contract renewal is in March.
 renew|v|לחדש|Will they renew the contract?
 cancel|v|לבטל|The client wants to cancel the order.
-order|n|הזמנה|We received a big order today.
+order|n|הזמנה של מוצר/הזמנה|We received a big order today.
 purchase|n|רכישה|Thank you for your purchase.
 invoice|n|חשבונית|We sent the invoice yesterday.
 payment terms|col|תנאי תשלום|Our payment terms are thirty days.

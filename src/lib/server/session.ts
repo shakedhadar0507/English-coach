@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "./auth";
 
-export interface SessionUser { id: string; email: string; name: string }
+export interface SessionUser { id: string; email: string; name: string; emailVerified: boolean }
 
 /** Verified session user for this request (memoized per request). */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
@@ -13,7 +13,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   try {
     const session = await getAuth().api.getSession({ headers: h });
     if (!session?.user) return null;
-    return { id: session.user.id, email: session.user.email, name: session.user.name };
+    return { id: session.user.id, email: session.user.email, name: session.user.name, emailVerified: session.user.emailVerified };
   } catch (e) {
     console.error("session lookup failed", e);
     return null;

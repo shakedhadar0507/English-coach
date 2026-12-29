@@ -3,12 +3,18 @@
 ## Access
 - Invite only: `/api/signup` accepts allow-listed emails or a one-time invite link. Better Auth itself runs with `disableSignUp`, and a database trigger rejects any account whose
   email is not in `private.allowed_emails` (defense in depth if the auth layer were misconfigured).
-- Passwords: minimum 10 characters, hashed by Better Auth (scrypt). Reset only via the admin CLI, which also revokes sessions.
+- Passwords: minimum 10 characters, hashed by Better Auth (scrypt). Reset by an emailed one-time link (1 hour) when email is configured,
+  or with the admin CLI. Both end every session at once; sessions are checked in the database on each request, with no cookie cache.
+  The reset form answers the same for unknown addresses, and the email is sent after the response so timing doesn't tell either.
+- Email confirmation: new sign-ups get a link (24 hours). It is requested, not required, so existing and invited people are never
+  locked out. Before sign-up opens to everyone, decide whether unconfirmed accounts may keep using the app.
+- Account emails contain no text typed by visitors, link only to the configured address, and are limited to 5 an hour per
+  recipient and kind and 400 a day in total (Gmail allows 500).
 - Sessions: HTTP-only cookies, `Secure` in production, SameSite=Lax, 30-day expiry with daily refresh.
 - Sign-in rate limit (DB-backed): 5 attempts per minute per address and 20 per 15 minutes per account; 30 requests/min for other auth endpoints.
 - Automated sign-ups: signed form stamp (minimum fill time, 12 h expiry, capped reuse), a hidden trap field, and DB-backed
   limits per address and overall. No third-party service or cookie is involved. This stops simple bots, not a determined
-  attacker: opening sign-up to the public also needs email verification, and a CAPTCHA-type check should be considered then.
+  attacker: a CAPTCHA-type check should be considered before opening sign-up to the public.
 - `proxy.ts` redirects signed-out visitors; **every** page and API route still verifies the session on the server.
 
 ## Data isolation
@@ -41,5 +47,7 @@
 - Raw audio is never uploaded or stored; speech recognition runs in the browser.
 - Text goes to an AI provider only when that feature is enabled. With a free tier (e.g. Gemini), the provider may use data
   to improve its services — documented in the AI guide.
-- Export and delete of all learning data are available in Settings. Deleting the account itself is not self-service yet.
+- Export and delete of all learning data are available in Settings. Deleting the account asks for the password again and removes
+  the account, all personal rows, its allow-list entry and pending links in one transaction. Only the month's AI spending total is
+  kept, without any link to the person, so the app-wide ceiling still holds. Previews connected to live data refuse to delete accounts.
 - Signing out clears the service worker's page cache.

@@ -241,7 +241,7 @@ supermarket|n|סופרמרקט|The supermarket closes at ten.
 shopping|n|קניות|Let's go shopping on Saturday.
 neighbor|n|שכן/שכנה|Our neighbor has a big dog.
 errand|n|סידור|I have a few errands to run.
-appointment|n|תור/פגישה|I have a doctor's appointment at four.
+appointment|n|תור שנקבע/תור/פגישה|I have a doctor's appointment at four.
 weather|n|מזג אוויר|The weather is great today.
 hot|adj|חם|It's very hot outside.
 cold|adj|קר|It's cold this morning.

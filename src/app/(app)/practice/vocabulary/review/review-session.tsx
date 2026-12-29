@@ -96,7 +96,7 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
   const blanked = example ? example.sentence_en.replace(new RegExp(c.lemma.split(" ")[0].slice(0, Math.max(3, c.lemma.split(" ")[0].length - 2)) + "\\w*", "i"), "_____") : "";
 
   return (
-    <div className={cn("flex flex-col gap-4 pt-1", result && "pb-56")}>
+    <div className={cn("flex flex-col gap-4 pt-1", result && !result.correct && "pb-56")}>
       <div className="flex items-center gap-3">
         <ProgressBar value={i / cards.length} label={t.placement.progressLabel} />
         <span className="text-sm text-muted tabular-nums">{i + 1}/{cards.length}</span>
@@ -171,24 +171,24 @@ export function ReviewSession({ kind, count, planItemId, accent, rate: speechRat
         )}
       </Card>
 
-      {result && (
-        <div className={cn("fixed inset-x-0 bottom-0 z-[70] max-h-dvh overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] rounded-t-3xl", result.correct ? "bg-success-bg border-t-2 border-success-brand" : "bg-danger-bg border-4 border-b-0 border-danger shadow-2xl")} data-feedback={result.correct ? "correct" : "wrong"} role="status">
+      {/* A right answer only turns green in place; a panel appears for mistakes alone. */}
+      {result?.correct && <span className="sr-only" role="status" data-feedback="correct">{t.player.correct}</span>}
+      {result && !result.correct && (
+        <div className="fixed inset-x-0 bottom-0 z-[70] max-h-dvh overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] rounded-t-3xl bg-danger-bg border-4 border-b-0 border-danger shadow-2xl" data-feedback="wrong" role="status">
           <div className="mx-auto max-w-3xl flex flex-col gap-3">
             <div className="flex items-start gap-3">
-              <span className={cn("grid place-items-center h-10 w-10 shrink-0 rounded-full text-white", result.correct ? "bg-success-brand" : "bg-danger")}>{result.correct ? <Check size={22} strokeWidth={3} /> : <X size={22} strokeWidth={3} />}</span>
+              <span className="grid place-items-center h-10 w-10 shrink-0 rounded-full text-white bg-danger"><X size={22} strokeWidth={3} /></span>
               <div className="flex-1 min-w-0">
-                <p className={cn("text-lg font-extrabold", result.correct ? "text-success" : "text-danger")}>{result.correct ? t.player.correct : t.vocab.wrongWillReturn}</p>
-                {!result.correct && (
-                  <p className="font-semibold mt-1" data-correct-answer>{t.daily.correctAnswer}{" "}
+                <p className="text-lg font-extrabold text-danger">{t.vocab.wrongWillReturn}</p>
+                <p className="font-semibold mt-1" data-correct-answer>{t.daily.correctAnswer}{" "}
                     <span dir={c.mode === "production" ? "ltr" : "rtl"} lang={c.mode === "production" ? "en" : "he"} className="inline-block font-extrabold rounded-lg border-2 border-success-brand bg-success-bg text-success px-2 py-0.5">{c.mode === "production" ? c.lemma : he[0]}</span>
-                  </p>
-                )}
+                </p>
                 <p className="text-sm mt-1"><En className="font-bold">{c.lemma}</En> · <span dir="rtl" lang="he">{he.slice(0, 2).join(" / ")}</span></p>
                 {example && <En block className="text-sm text-muted">{example.sentence_en}</En>}
               </div>
               <button type="button" onClick={say} className="p-2 rounded-full bg-card text-primary shrink-0" aria-label={t.player.listen}><Volume2 size={20} /></button>
             </div>
-            {!result.correct && <Button block variant="danger" onClick={next} data-next>{t.player.continue}</Button>}
+            <Button block variant="danger" onClick={next} data-next>{t.player.continue}</Button>
           </div>
         </div>
       )}
